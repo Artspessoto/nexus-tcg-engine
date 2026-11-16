@@ -37,6 +37,8 @@ export class CombatManager implements ICombatManager {
   }
 
   public async prepareTargeting(attacker: Card): Promise<void> {
+    this.currentAttacker = attacker;
+
     const opponentSide = attacker.owner == "PLAYER" ? "OPPONENT" : "PLAYER";
     const existsMonstersIntoField = this.context.field.monsterSlots[
       opponentSide
@@ -53,6 +55,19 @@ export class CombatManager implements ICombatManager {
           //apply turn attack to block bug or loop
           attacker.hasAttacked = true;
         }
+        this.cancelTarget();
+        return;
+      }
+
+      //revalidation (because trap card can trigger revive action)
+      const hasMonstersOnEnemyField = this.context.field.monsterSlots[
+        opponentSide
+      ].some((slot) => slot !== null);
+      if (hasMonstersOnEnemyField) {
+        Logger.debug(
+          "COMBAT",
+          "Direct attack canceled: new monsters entered the field during response window.",
+        );
         this.cancelTarget();
         return;
       }
@@ -458,7 +473,8 @@ export class CombatManager implements ICombatManager {
   }
 
   private canAttackerStillAttack(attacker: Card): boolean {
-    if (!attacker || !attacker.active || attacker.location !== "FIELD") return false;
+    if (!attacker || !attacker.active || attacker.location !== "FIELD")
+      return false;
 
     if (attacker.isDefMode || attacker.isFaceDown || !attacker.isAtkMode)
       return false;

@@ -229,7 +229,6 @@ export class CardGridPanel extends Phaser.GameObjects.Container {
 
     const isEffect = cardData.type == "EFFECT_MONSTER";
     const primaryType = isEffect ? "MONSTER" : cardData.type;
-    console.log(gridWidth, centerX, badgeY);
 
     const badges: { text: string; color: number }[] = [
       {

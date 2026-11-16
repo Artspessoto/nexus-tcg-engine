@@ -1,7 +1,13 @@
 import type { CardType } from "./CardTypes";
 
 export type EffectTargetSide = "OWNER" | "OPPONENT" | "BOTH";
-export type EffectTrigger = "ON_SUMMON" | "NEXT_TURN";
+export type EffectTrigger =
+  | "ON_SUMMON" //effect actives on summon
+  | "NEXT_TURN" //effect actives in next turn
+  | "ON_DESTROY" //effect actives when card is destroyed
+  | "ON_ATTACK" //effect actives when card declared attack
+  | "ON_DAMAGE_DEALT"; //effect actives after attack resolution
+  //TODO: add other trigger effects and update effect manager
 
 export interface NumericEffect {
   type:

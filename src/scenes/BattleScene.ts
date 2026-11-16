@@ -108,7 +108,6 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
 
     const playerDeckIds = Phaser.Utils.Array.Shuffle([...config.playerDeckIds]);
     const NPCDeckIds = DeckGenerator.generateNPCDeck(this.gameDifficulty);
-    console.log(NPCDeckIds);
 
     this.gameState.setPlayerName(this.playerDisplayName);
     this.gameState.initializeDecks(playerDeckIds, NPCDeckIds);

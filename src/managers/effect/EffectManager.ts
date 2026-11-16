@@ -136,6 +136,7 @@ export class EffectManager implements IEffectManager {
         ),
       NEGATE: (effect, _side, source) => this.prepareTargeting(effect, source),
       REVIVE: async (effect, _side, source, AIInstructions) => {
+        //AI already know who to revive
         if (AIInstructions?.target) {
           this.resolveRevive(
             AIInstructions.target,
@@ -143,6 +144,7 @@ export class EffectManager implements IEffectManager {
             AIInstructions.mode || "ATK",
           );
         } else {
+          //player need to manually select from graveyard
           await this.handleRevive(effect, source);
         }
       },
@@ -354,9 +356,11 @@ export class EffectManager implements IEffectManager {
       },
     });
 
-    return new Promise((resolve) => {
-      this.targetingResolver = resolve;
-    });
+    if (!this.targetingResolver) {
+      return new Promise((resolve) => {
+        this.targetingResolver = resolve;
+      });
+    }
   }
 
   public onGraveyardClicked(side: GameSide) {
@@ -459,9 +463,20 @@ export class EffectManager implements IEffectManager {
     //update target owner to enable btn attack option
     target.setOwner(source.owner);
 
+    const finishRevive = () => {
+      this.stopTargeting();
+      this.context.selectedCard = null;
+
+      if (this.targetingResolver) {
+        this.targetingResolver();
+        this.targetingResolver = null;
+      }
+    };
+
     if (!isMonster) {
       target.setLocation("HAND");
       this.context.getHand(side).addCardBack(target);
+      finishRevive();
       return;
     }
 
@@ -469,6 +484,7 @@ export class EffectManager implements IEffectManager {
     if (!slot) {
       EventBus.emit(GameEvent.ZONE_OCCUPIED, { side });
       this.context.field.moveToGraveyard(target);
+      finishRevive();
       return;
     }
 
@@ -481,25 +497,14 @@ export class EffectManager implements IEffectManager {
           this.context.field.occupySlot(side, "MONSTER", slot.index, target);
 
           this.context.field.playCardToZone(target, slot.x, slot.y, mode);
-
-          this.stopTargeting();
-          this.context.selectedCard = null;
-
-          if (this.targetingResolver) {
-            this.targetingResolver();
-            this.targetingResolver = null;
-          }
+          finishRevive();
         });
     } else {
       // this.context.selectedCard = target;
       this.context.selectedCard = null;
       this.context.field.occupySlot(side, "MONSTER", slot.index, target);
       this.context.field.playCardToZone(target, slot.x, slot.y, mode);
-
-      if (this.targetingResolver) {
-        this.targetingResolver();
-        this.targetingResolver = null;
-      }
+      finishRevive();
     }
   }
 
