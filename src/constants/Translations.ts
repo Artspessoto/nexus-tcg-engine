@@ -16,7 +16,7 @@ export const TRANSLATIONS = {
       step_1b:
         "Caso já conheça as regras, você pode clicar em 'PULAR TUTORIAL' no topo da tela. Para avançar os diálogos a qualquer momento, clique no botão ou aperte ESPAÇO / ENTER no teclado. Vamos começar!",
       step_2:
-        "Este são seus pontos de vida (LP). Se chegar a zero, você perde o duelo!",
+        "Estes são seus pontos de vida (LP). Se chegar a zero, você perde o duelo!",
       step_3:
         "E aqui está a sua mana/energia disponível para jogar as cartas no campo.",
       step_4:
@@ -85,7 +85,7 @@ export const TRANSLATIONS = {
       step_16a:
         "Selecione o seu monstro em campo e declare um ataque para destruí-lo!",
       step_16b:
-        "Escolha o monstro oponente como alvo para efetuar o ataque! (Dica: use o Botão Direito ou ESC para cancelar uma mira ou ação",
+        "Escolha o monstro oponente como alvo para efetuar o ataque! (Dica: use o Botão Direito ou ESC para cancelar uma mira ou ação).",
       step_16c:
         "Com o monstro inimigo destruído, o oponente fica vulnerável a ataques diretos! Mas lembre-se da regra: cada monstro só pode atacar uma vez por turno.",
       step_17:
@@ -222,17 +222,17 @@ export const TRANSLATIONS = {
       IRON_SENTINEL: {
         name: "Sentinela de Ferro",
         description:
-          "Um guardião ancestral que nunca dorme, vigiando as catacumbas com escudo impenetrável.",
+          "Um guardião ancestral com escudo impenetrável.\n\nProvocar: Se revelada, redireciona ataques a aliados para si.",
       },
       ALLIGATOR_WARRIOR: {
         name: "Jacaré Guerreiro",
         description:
-          "Um guerreiro incomum e maluco, mas tome cuidado! Suas habilidades com a colher são anormais.",
+          "Um guerreiro incomum com poder anormal.\n\nPerfurante: Ao atacar um monstro em Modo de Defesa, o dano excedente atinge os pontos de vida.",
       },
       KING_KNIGHT: {
         name: "Rei Esqueleto",
         description:
-          "Um monarca de um império esquecido, comandando sua corte espectral do topo do trono.",
+          "Um monarca de um império esquecido.\n\nRoubo de Vida: Restaura os pontos de vida igual ao dano de batalha causado ao oponente.",
       },
       LITTLE_KNIGHT: {
         name: "Cavaleiro Toon",
@@ -345,7 +345,7 @@ export const TRANSLATIONS = {
       step_6b:
         "This is Spell Zone, where you can place Spell or Trap cards. But pay attention: to activate a Spell card from your hand, you must have an available space in this zone.",
       step_6c:
-        "The Graveyard Zone is where used cards are those destroyed in combat and/or by effects are sent.",
+        "The Graveyard Zone is where used cards and those destroyed in combat and/or by effects are sent.",
       step_7:
         "This is your Phase Control. Each turn is divided into stages and you will use this button to transition between them — with the exception of the start of the turn.",
       step_7a:
@@ -433,7 +433,7 @@ export const TRANSLATIONS = {
       resume: "RESUME",
       forfeit: "SURRENDER",
       controls_btn: "CONTROLS",
-      controls_title: "CONTROLS & SHORCUTS",
+      controls_title: "CONTROLS & SHORTCUTS",
       controls: [
         "• Left Click: Select and interact",
         "• Drag & Drop: Play cards from hand",
@@ -527,17 +527,17 @@ export const TRANSLATIONS = {
       IRON_SENTINEL: {
         name: "Iron Sentinel",
         description:
-          "An ancient guardian who never sleeps, guarding the catacombs with an impenetrable shield.",
+          "An ancient guardian with an impenetrable shield.\n\nTaunt: While face-up, attacks targeting other monsters are redirected to this card.",
       },
       ALLIGATOR_WARRIOR: {
         name: "Alligator Warrior",
         description:
-          "An eccentric and wacky warrior, but beware! His skills with a spoon are beyond ordinary.",
+          "An eccentric and wacky warrior with monstrous power.\n\nPiercing: When attacking a Defense Mode monster, excess damage hits the opponent's LP.",
       },
       KING_KNIGHT: {
         name: "Skeleton King",
         description:
-          "A monarch of a forgotten empire, commanding his spectral court from atop his throne.",
+          "A monarch of a forgotten empire.\n\nLifesteal: Restores your LP equal to the battle damage dealt to the opponent.",
       },
       LITTLE_KNIGHT: {
         name: "Toon Knight",

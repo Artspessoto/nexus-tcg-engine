@@ -361,6 +361,7 @@ export class Card extends Phaser.GameObjects.Container {
 
       if (this.fieldManaText) this.fieldManaText.setVisible(true);
 
+      //TODO: validate fieldStatsBadge
       if (this.fieldStatsBadge) {
         this.fieldStatsBadge.setVisible(isMonsterType);
         if (isMonsterType) this.refreshPositionHighlight();
@@ -800,5 +801,29 @@ export class Card extends Phaser.GameObjects.Container {
 
     //clean cache
     this.suspendedTargetHighlight = false;
+  }
+
+  public animateTauntIntercept(): Promise<void> {
+    const { ANIMATIONS } = THEME_CONFIG;
+
+    return new Promise((resolve) => {
+      this.scene.tweens.add({
+        targets: this.visualElements,
+        scale: 1.15,
+        y: -25,
+        duration: ANIMATIONS.DURATIONS.FAST,
+        yoyo: true,
+        ease: ANIMATIONS.EASING.SPRING,
+        onStart: () => {
+          this.frame.setTint(0xffd966);
+        },
+        onComplete: () => {
+          this.frame.clearTint();
+          this.visualElements.setPosition(0, 0);
+          this.visualElements.setScale(1);
+          resolve();
+        },
+      });
+    });
   }
 }

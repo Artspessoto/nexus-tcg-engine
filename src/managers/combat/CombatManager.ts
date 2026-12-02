@@ -6,6 +6,7 @@ import type { ICombatManager } from "./ICombatManager";
 import type { Card } from "../../objects/Card";
 import type { GameSide } from "../../types/GameTypes";
 import { Logger } from "../../utils/Logger";
+import type { PassiveEffect } from "../../types/CardTypes";
 
 export class CombatManager implements ICombatManager {
   private context: IBattleContext;
@@ -100,9 +101,6 @@ export class CombatManager implements ICombatManager {
     if (!this.isSelectingTarget || !this.currentAttacker || this.isAnimating)
       return;
 
-    this.isSelectingTarget = false;
-    this.currentTarget = target;
-
     const attackOwnCard = target.owner === this.currentAttacker.owner;
     const isValidTargetType = target.getType().includes("MONSTER");
 
@@ -129,9 +127,36 @@ export class CombatManager implements ICombatManager {
       return;
     }
 
-    this.currentTarget.startTargetHighlight();
+    this.isSelectingTarget = false;
 
-    await this.delay(600);
+    const isActiveTaunt = (card: Card): boolean =>
+      !card.isFaceDown && this.hasPassive(card, "TAUNT");
+
+    const tauntCandidates = this.context.field.monsterSlots[target.owner]
+      .filter((slot): slot is Card => slot !== null && isActiveTaunt(slot))
+      .sort((a, b) => (b.getCardData().def || 0) - (a.getCardData().def || 0));
+
+    let effectiveTarget = target;
+
+    if (tauntCandidates.length > 0 && !isActiveTaunt(target)) {
+      const tauntMonster = tauntCandidates[0];
+
+      //show initial target
+      target.startTargetHighlight();
+      await this.delay(300);
+      target.stopTargetHighlight();
+
+      //change focus to monster with taunt passive
+      effectiveTarget = tauntMonster;
+      effectiveTarget.startTargetHighlight();
+      await effectiveTarget.animateTauntIntercept();
+      await this.delay(300);
+    } else {
+      effectiveTarget.startTargetHighlight();
+      await this.delay(600);
+    }
+
+    this.currentTarget = effectiveTarget;
 
     await this.triggerActivation(target.owner);
 
@@ -303,6 +328,7 @@ export class CombatManager implements ICombatManager {
             targetSide,
             damage,
           });
+          this.applyLifesteal(attacker, damage);
         },
         onComplete: () => {
           this.isAnimating = false;
@@ -325,6 +351,9 @@ export class CombatManager implements ICombatManager {
     switch (true) {
       case attackerAtk > targetDef:
         winner = attacker;
+        if (this.hasPassive(winner, "PIERCING")) {
+          diff = attackerAtk - targetDef;
+        }
         this.destroyCard(target, targetSide);
         break;
       case attackerAtk < targetDef:
@@ -341,6 +370,11 @@ export class CombatManager implements ICombatManager {
       damage: diff,
       winner,
     });
+
+    //PIERCING passive (for attacker or defender winner)
+    if (winner && diff > 0) {
+      this.applyLifesteal(winner, diff);
+    }
   }
 
   private resolveAtkVsAtk(attacker: Card, target: Card) {
@@ -379,6 +413,10 @@ export class CombatManager implements ICombatManager {
       target,
       winner,
     });
+
+    if (winner && damageToApply > 0) {
+      this.applyLifesteal(winner, damageToApply);
+    }
   }
 
   public triggerImpactEffects(target: Card) {
@@ -480,6 +518,19 @@ export class CombatManager implements ICombatManager {
       return false;
 
     return true;
+  }
+
+  private hasPassive(card: Card, passive: PassiveEffect): boolean {
+    return card.getCardData().passive?.includes(passive) ?? false;
+  }
+
+  private applyLifesteal(card: Card, damageDealt: number): void {
+    if (damageDealt <= 0 || !this.hasPassive(card, "LIFESTEAL")) return;
+
+    EventBus.emit(GameEvent.LP_CHANGED, {
+      amount: damageDealt,
+      side: card.owner,
+    });
   }
 
   private delay(ms: number) {
