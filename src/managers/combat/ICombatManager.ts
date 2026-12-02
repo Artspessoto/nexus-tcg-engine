@@ -4,6 +4,7 @@ import type { GameSide } from "../../types/GameTypes";
 export interface ICombatManager {
   isSelectingTarget: boolean;
   currentAttacker: Card | null;
+  currentTarget: Card | null;
   isAnimating: boolean;
   prepareTargeting(attacker: Card): Promise<void>;
   handleCardSelection(target: Card): Promise<void>;

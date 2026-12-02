@@ -8,6 +8,7 @@ export const AI_CONFIG = {
     LETHAL_BURN: 9999,
     GAME_CHANGER: 150,
     PASS_THRESHOLD: 5, //min score to dont pass turn
+    CARD_COST: 20 //default card cost
   },
   FIELD: {
     EMPTY_BONUS: 25,
@@ -15,6 +16,7 @@ export const AI_CONFIG = {
     THREAT_HIGH: 40,
     THREAT_LOW: 15,
     RISK_ATK: -25,
+    HAND_FULL_RELIEF: 18, //to unlock a six-card on hand
   },
   TACTICS: {
     BAIT: 20,
@@ -32,6 +34,8 @@ export const EFFECTS_REQUIRING_TARGET: EffectTypes[] = [
   "BOUNCE",
   "NERF_ATK",
   "BOOST_ATK",
+  "BOOST_DEF",
+  "NERF_DEF",
   "REVIVE",
   "CHANGE_POS",
 ];

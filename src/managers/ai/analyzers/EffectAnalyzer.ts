@@ -239,5 +239,67 @@ export class EffectAnalyzer {
     return FieldAnalyzer.getStrongestMonsterTarget(monsters, statToPrioritize);
   }
 
+  public static analyzeSpecificAtkShift(
+    context: IBattleContext,
+    target: Card,
+    value: number,
+    isBuff: boolean,
+  ): { isGameChanger: boolean; alreadyWins: boolean; extraDamageToLP: number } {
+    const playerMonsters = FieldAnalyzer.getValidFieldCards(
+      context.field.monsterSlots.PLAYER,
+    );
+    const npcMonsters = FieldAnalyzer.getValidFieldCards(
+      context.field.monsterSlots.OPPONENT,
+    );
+
+    if (isBuff) {
+      //target is own monster (on field or evaluated to flip/summon)
+      const myAtk = target.getCardData().atk || 0;
+      if (playerMonsters.length === 0) {
+        return { isGameChanger: false, alreadyWins: true, extraDamageToLP: value };
+      }
+
+      let isGameChanger = false;
+      let alreadyWins = false;
+      let maxExtraLP = 0;
+
+      for (const enemy of playerMonsters) {
+        const enemyStat = enemy.isFaceDown
+          ? 30
+          : enemy.isAtkMode
+            ? enemy.getCardData().atk || 0
+            : enemy.getCardData().def || 0;
+
+        if (myAtk > enemyStat) {
+          alreadyWins = true;
+          if (enemy.isAtkMode) maxExtraLP = Math.max(maxExtraLP, value);
+        } else if (myAtk + value > enemyStat) {
+          isGameChanger = true;
+        }
+      }
+
+      return { isGameChanger, alreadyWins, extraDamageToLP: maxExtraLP };
+    } else {
+      //NERF_ATK: target is a enemy monster on field
+      const enemyAtk = target.getCardData().atk || 0;
+      const npcAttackers = npcMonsters.filter((m) => !m.isFaceDown && m.isAtkMode);
+
+      if (npcAttackers.length === 0) {
+        //no attackers on field: nerf doesnt allow for defeat the target
+        return { isGameChanger: false, alreadyWins: false, extraDamageToLP: 0 };
+      }
+
+      const bestNpcAtk = Math.max(
+        ...npcAttackers.map((m) => m.getCardData().atk || 0),
+      );
+
+      const alreadyWins = bestNpcAtk > enemyAtk;
+      const isGameChanger = !alreadyWins && bestNpcAtk > enemyAtk - value;
+      const extraDamageToLP = alreadyWins && target.isAtkMode ? value : 0;
+
+      return { isGameChanger, alreadyWins, extraDamageToLP };
+    }
+  }
+
   //TODO: protect and negate priority
 }

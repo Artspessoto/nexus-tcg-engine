@@ -1,4 +1,7 @@
-import { OFFENSIVE_EFFECTS } from "../../../constants/AIConfig";
+import {
+  EFFECTS_REQUIRING_TARGET,
+  OFFENSIVE_EFFECTS,
+} from "../../../constants/AIConfig";
 import { EventBus } from "../../../events/EventBus";
 import { GameEvent } from "../../../events/GameEvents";
 import type { IBattleContext } from "../../../interfaces/IBattleContext";
@@ -113,7 +116,23 @@ export abstract class BaseStrategy implements IAIStrategy {
             move.params?.target ??
             this.evaluator.getBestTarget(monsterEffect, snapshot);
 
-          await this.context.cardActivation(move.card, this.side, { target });
+          if (
+            EFFECTS_REQUIRING_TARGET.includes(monsterEffect.type) &&
+            !target
+          ) {
+            break;
+          }
+
+          const reviveMode =
+            monsterEffect.type === "REVIVE" &&
+            target?.getType().includes("MONSTER")
+              ? this.determineOptimalPlacementMode(target, snapshot, 0)
+              : undefined;
+
+          await this.context.cardActivation(move.card, this.side, {
+            target,
+            mode: reviveMode,
+          });
         }
         break;
       }
@@ -145,13 +164,35 @@ export abstract class BaseStrategy implements IAIStrategy {
       case "ATTACK":
         await this.context.onAttackDeclared(move.attacker, move.target);
         break;
-      case "ACTIVATE_EFFECT":
+      case "ACTIVATE_EFFECT": {
         //reactive priority (active effect of monster or trap)
+        const effect = move.card.getCardData().effects;
+        if (
+          effect &&
+          EFFECTS_REQUIRING_TARGET.includes(effect.type) &&
+          !move.target
+        ) {
+          break;
+        }
+
         await this.delay(1000);
+
+        const reviveMode =
+          effect?.type === "REVIVE" &&
+          move.target?.getType().includes("MONSTER")
+            ? this.determineOptimalPlacementMode(
+                move.target,
+                this.createFieldSnapshot(),
+                0,
+              )
+            : undefined;
+
         await this.context.cardActivation(move.card, this.side, {
           target: move.target,
+          mode: reviveMode,
         });
         break;
+      }
       default:
         break;
     }
@@ -179,13 +220,18 @@ export abstract class BaseStrategy implements IAIStrategy {
     const targets = FieldAnalyzer.getValidFieldCards(
       this.context.field.monsterSlots.PLAYER,
     );
+    const tauntTargets = targets.filter(
+      (t) => !t.isFaceDown && t.getCardData().passive?.includes("TAUNT"),
+    );
+
+    const validTargets = tauntTargets.length > 0 ? tauntTargets : targets;
     const moves: Move[] = [];
 
     attackers.forEach((attacker) => {
       if (attacker.isFaceDown || attacker.hasAttacked || attacker.isDefMode)
         return;
-      if (targets.length > 0) {
-        targets.forEach((target) =>
+      if (validTargets.length > 0) {
+        validTargets.forEach((target) =>
           moves.push({ type: "ATTACK", attacker, target }),
         );
       } else {
@@ -346,5 +392,6 @@ export abstract class BaseStrategy implements IAIStrategy {
   protected abstract determineOptimalPlacementMode(
     monsterToPlay: Card,
     data: FieldSnapshot,
+    overrideManaCost?: number,
   ): "ATK" | "DEF";
 }

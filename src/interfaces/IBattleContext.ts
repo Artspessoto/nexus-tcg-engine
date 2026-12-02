@@ -1,4 +1,5 @@
 import type {
+  EffectInstructions,
   GamePhase,
   GameSide,
   PlacementMode,
@@ -45,7 +46,7 @@ export interface IBattleContext {
   cardActivation(
     card: Card,
     side: GameSide,
-    instructions?: { target: Card | null },
+    instructions?: EffectInstructions,
   ): Promise<void>;
   onAttackDeclared(attacker: Card, target?: Card | null): Promise<void>;
   triggerGameOver(loserSide: GameSide, reason: "DECK OUT" | "DEFEAT"): void;

@@ -12,6 +12,7 @@ import { BaseScorer } from "../core/BaseScorer";
 export class ActionScorer extends BaseScorer {
   public scoreDestroyEffect(
     effect: ActionEffect,
+    snapshot: FieldSnapshot,
     target?: Card | null,
   ): number {
     if (effect.targetType?.includes("MONSTER")) {
@@ -22,6 +23,15 @@ export class ActionScorer extends BaseScorer {
 
       if (target) {
         const isTargetInvincible = dangerousOnes.includes(target);
+        const isCombatReaction = this.context.combat.currentAttacker === target;
+
+        if (isCombatReaction) {
+          if (!this.isAttackerThreateningDefender(target, snapshot)) {
+            return 0;
+          }
+          const attackerAtk = target.getCardData().atk || 0;
+          return AI_CONFIG.TACTICS.KILL_POTENTIAL + attackerAtk * 0.8;
+        }
 
         const targetPower = target.isAtkMode
           ? target.getCardData().atk || 0
@@ -29,18 +39,19 @@ export class ActionScorer extends BaseScorer {
             ? ASSUMED_DEF_WHEN_IS_FACEDOWN
             : target.getCardData().def || 0;
 
+        //its more available if NPC monster cannot/fails to destroy enemy in combat
         if (isTargetInvincible) {
+          if (this.canBeatTargetWithHandMonster(target, snapshot)) {
+            return 0;
+          }
           return AI_CONFIG.TACTICS.KILL_POTENTIAL + targetPower * 0.8;
         }
 
-        return 20 + targetPower * 0.5;
+        //target destroyed in normal battle (prevents over effect)
+        return 0;
       }
 
-      if (dangerousOnes.length > 0) {
-        return 60 + dangerousOnes.length * 10;
-      }
-
-      return 45;
+      return dangerousOnes.length > 0 ? 60 + dangerousOnes.length * 10 : 0;
     }
 
     if (effect.targetType === "SPELL" || effect.targetType === "TRAP") {
@@ -50,7 +61,7 @@ export class ActionScorer extends BaseScorer {
       return targets * 20;
     }
 
-    return AI_CONFIG.SCORES.BASE_MOVE;
+    return 0;
   }
 
   public scoreReviveEffect(
@@ -58,10 +69,10 @@ export class ActionScorer extends BaseScorer {
     snapshot: FieldSnapshot,
     simulateEffect: (card: Card) => number,
   ): number {
-    const { npcGraveyard, npcMonsters, npcSupports, advantage } = snapshot;
+    const { npcMonsters, npcSupports, advantage } = snapshot;
 
     //field fully
-    if (npcGraveyard.length === 0) return -500;
+    // if (npcGraveyard.length === 0) return -500;
 
     const validTargets = EffectAnalyzer.analyzeRevivePotential(
       this.context,
@@ -119,9 +130,73 @@ export class ActionScorer extends BaseScorer {
   ): number {
     if (!target) return 0;
 
-    let score = AI_CONFIG.SCORES.BASE_MOVE;
+    const isCombatReaction = this.context.combat.currentAttacker === target;
+
+    if (isCombatReaction) {
+      if (!this.isAttackerThreateningDefender(target, snapshot)) {
+        return 0;
+      }
+    } else {
+      const dangerousOnes = FieldAnalyzer.getInvincibleMonsters(
+        this.context,
+        this.playerSide,
+      );
+      if (
+        !dangerousOnes.includes(target) ||
+        this.canBeatTargetWithHandMonster(target, snapshot)
+      ) {
+        return 0;
+      }
+    }
+
+    let score =
+      AI_CONFIG.TACTICS.KILL_POTENTIAL + target.getCardData().manaCost * 10;
+
     if (snapshot.advantage.isThreatened) score += AI_CONFIG.FIELD.THREAT_HIGH;
 
-    return score + target.getCardData().manaCost * 5;
+    return score;
+  }
+
+  private isAttackerThreateningDefender(
+    attacker: Card,
+    snapshot: FieldSnapshot,
+  ): boolean {
+    const defender = this.context.combat.currentTarget;
+    const attackerAtk = attacker.getCardData().atk || 0;
+
+    //direct attack
+    if (!defender) {
+      return attackerAtk >= snapshot.npcLP || attackerAtk >= 25;
+    }
+
+    const defenderStat = defender.isDefMode
+      ? defender.getCardData().def || 0
+      : defender.getCardData().atk || 0;
+
+    if (defender.isDefMode) {
+      return attackerAtk > defenderStat;
+    }
+
+    return attackerAtk >= defenderStat;
+  }
+
+  private canBeatTargetWithHandMonster(
+    target: Card,
+    snapshot: FieldSnapshot,
+  ): boolean {
+    if (snapshot.npcMonsters.length >= 3) return false;
+
+    const targetStat = target.isFaceDown
+      ? ASSUMED_DEF_WHEN_IS_FACEDOWN
+      : target.isDefMode
+        ? target.getCardData().def || 0
+        : target.getCardData().atk || 0;
+
+    return snapshot.npcHandCards.some((c) => {
+      if (!c.getType().includes("MONSTER")) return false;
+      if (c.getCardData().manaCost > snapshot.currentMana) return false;
+      const atk = c.getCardData().atk || 0;
+      return atk > targetStat;
+    });
   }
 }

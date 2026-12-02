@@ -1,4 +1,5 @@
 import {
+  AI_CONFIG,
   ASSUMED_DEF_WHEN_IS_FACEDOWN,
   EFFECTS_REQUIRING_TARGET,
 } from "../../../constants/AIConfig";
@@ -25,26 +26,66 @@ export class MediumStrategy extends BaseStrategy {
     npcMonsters: Card[],
     npcSupports: Card[],
   ): FieldSynergies {
-    const allAvailableEffects = [
+    const currentMana = this.context.gameState.getMana(this.side);
+    const currentTurn = this.context.gameState.currentTurn;
+    const hasFreeSpellSlot = npcSupports.length < 3;
+
+    const canPlayFromHand = (c: Card) =>
+      hasFreeSpellSlot && c.getCardData().manaCost <= currentMana;
+
+    const isKillTrapEffect = (c: Card) =>
+      ["DESTROY", "BOUNCE"].includes(c.getCardData().effects?.type || "");
+
+    //trap on field or in NPC hand with mana and available slot to set this turn
+    const hasKillTraps =
+      npcSupports.some(
+        (c) => c.getType() === "TRAP" && c.isFaceDown && isKillTrapEffect(c),
+      ) ||
+      hand.some(
+        (c) =>
+          c.getType() === "TRAP" && canPlayFromHand(c) && isKillTrapEffect(c),
+      );
+
+    //only available effects on main phase
+    const usableMainPhaseEffects = [
       ...hand,
       ...npcMonsters,
       ...npcSupports,
-    ].filter((c) => c.getCardData().effects);
+    ].filter((c) => {
+      const effect = c.getCardData().effects;
+      if (!effect) return false;
+
+      if (hand.includes(c)) {
+        return c.getType() === "SPELL" && canPlayFromHand(c);
+      }
+
+      if (c.getType() === "EFFECT_MONSTER") {
+        return (
+          effect.trigger !== "ON_SUMMON" &&
+          !c.hasActivatedEffect &&
+          currentTurn > c.setTurn
+        );
+      }
+
+      if (c.getType() === "SPELL") {
+        return c.isFaceDown;
+      }
+
+      return false;
+    });
+
     return {
-      hasKillTraps: [...hand, ...npcSupports].some(
-        (c) =>
-          c.getType() == "TRAP" &&
-          (c.isFaceDown || hand.includes(c)) &&
-          ["DESTROY", "BOUNCE"].includes(c.getCardData().effects?.type || ""),
-      ),
-      atkModifiers: allAvailableEffects.filter((c) =>
+      hasKillTraps,
+      atkModifiers: usableMainPhaseEffects.filter((c) =>
         c.getCardData().effects?.type.includes("ATK"),
       ),
-      posModifiers: allAvailableEffects.filter(
-        (c) => c.getCardData().effects?.type == "CHANGE_POS",
+      posModifiers: usableMainPhaseEffects.filter(
+        (c) => c.getCardData().effects?.type === "CHANGE_POS",
       ),
-      protectionCards: allAvailableEffects.filter(
-        (c) => c.getCardData().effects?.type == "PROTECT",
+      protectionCards: [...hand, ...npcSupports].filter(
+        (c) =>
+          c.getCardData().effects?.type === "PROTECT" &&
+          (!hand.includes(c) || canPlayFromHand(c)),
       ),
     };
   }
@@ -93,9 +134,16 @@ export class MediumStrategy extends BaseStrategy {
           "SPELL",
         );
 
-        const target = this.evaluator.getBestTarget(effect, snapshot);
+        const isTrap = card.getType() == "TRAP";
+        const target = isTrap
+          ? null
+          : this.evaluator.getBestTarget(effect, snapshot);
 
-        if (EFFECTS_REQUIRING_TARGET.includes(effect.type) && !target) {
+        if (
+          !isTrap &&
+          EFFECTS_REQUIRING_TARGET.includes(effect.type) &&
+          !target
+        ) {
           continue;
         }
 
@@ -104,7 +152,11 @@ export class MediumStrategy extends BaseStrategy {
           const monsterToEvaluate =
             effect.type === "REVIVE" && target ? target : card;
           const revivalMonsterPlacementMode: "ATK" | "DEF" =
-            this.determineOptimalPlacementMode(monsterToEvaluate, snapshot);
+            this.determineOptimalPlacementMode(
+              monsterToEvaluate,
+              snapshot,
+              card.getCardData().manaCost,
+            );
 
           moves.push({
             card,
@@ -146,6 +198,73 @@ export class MediumStrategy extends BaseStrategy {
     }
 
     return moves;
+  }
+
+  protected override chooseBestMove(
+    moves: Move[],
+    snapshot: FieldSnapshot,
+  ): Move {
+    if (this.context.currentPhase !== "MAIN") {
+      return super.chooseBestMove(moves, snapshot);
+    }
+
+    const stages: Array<1 | 2 | 3 | 4> = [1, 2, 3, 4];
+
+    for (const stage of stages) {
+      const stageMoves = moves.filter(
+        (move) => this.getMainPhaseStage(move, snapshot) === stage,
+      );
+
+      if (stageMoves.length === 0) continue;
+
+      const bestInStage = stageMoves
+        .map((move) => ({
+          move,
+          score: this.evaluator.evaluateMove(move, snapshot),
+        }))
+        .sort((a, b) => b.score - a.score)[0];
+
+      if (bestInStage && bestInStage.score > AI_CONFIG.SCORES.PASS_THRESHOLD) {
+        return bestInStage.move;
+      }
+    }
+
+    return { type: "PASS" };
+  }
+
+  private getMainPhaseStage(
+    move: Move,
+    snapshot: FieldSnapshot,
+  ): 1 | 2 | 3 | 4 | null {
+    if (move.type === "PASS" || move.type === "ATTACK") return null;
+
+    if (move.type === "PLAY_MONSTER") return 2;
+    if (move.type === "CHANGE_POS") return 3;
+
+    if (move.type === "PLAY_SPELL" && move.mode === "SET") return 4;
+
+    const effect = move.card.getCardData().effects;
+    if (!effect) return 4;
+
+    switch (effect.type) {
+      case "DRAW_CARD":
+      case "GAIN_MANA":
+      case "DESTROY":
+      case "BOUNCE":
+        return 1;
+      case "BURN":
+        return (effect.value || 0) >= snapshot.playerLP ? 1 : 4;
+      case "REVIVE":
+        return 2;
+      case "CHANGE_POS":
+      case "BOOST_ATK":
+      case "NERF_ATK":
+      case "BOOST_DEF":
+      case "NERF_DEF":
+        return 3;
+      default:
+        return 4;
+    }
   }
 
   private addActivationSupportMoves(
@@ -230,17 +349,36 @@ export class MediumStrategy extends BaseStrategy {
     );
     const enemyAtk = strongestEnemy?.getCardData().atk || 0;
     const enemyDef = strongestEnemy?.getCardData().def || 0;
+    const enemyEffectiveStat = strongestEnemy
+      ? strongestEnemy.isDefMode
+        ? enemyDef
+        : enemyAtk
+      : playerMonsters.length > 0
+        ? ASSUMED_DEF_WHEN_IS_FACEDOWN
+        : 0;
     const myAtk = monster.getCardData().atk || 0;
 
     //has lettal trap
     const isBaiting = synergies.hasKillTraps;
     //buff game change
-    const canTrickToWin = this.hasCombatTrickGameChanger(currentMana, snapshot);
+    const canTrickToWin = this.hasCombatTrickGameChanger(
+      currentMana,
+      snapshot,
+      monster,
+    );
     //change pos trap/spell
-    const canExposeDef = synergies.posModifiers.length > 0 && myAtk > enemyDef;
+    const canExposeTarget =
+      synergies.posModifiers.length > 0 &&
+      strongestEnemy !== null &&
+      (strongestEnemy.isAtkMode ? myAtk > enemyDef : myAtk > enemyAtk);
 
     if (isAtkMode) {
-      if (enemyAtk > myAtk && !isBaiting && !canTrickToWin && !canExposeDef) {
+      if (
+        enemyAtk > myAtk &&
+        !isBaiting &&
+        !canTrickToWin &&
+        !canExposeTarget
+      ) {
         moves.push({
           type: "CHANGE_POS",
           card: monster,
@@ -250,7 +388,10 @@ export class MediumStrategy extends BaseStrategy {
       }
     } else {
       const canAttack =
-        myAtk > enemyAtk || canTrickToWin || canExposeDef || isBaiting;
+        myAtk > enemyEffectiveStat ||
+        canTrickToWin ||
+        canExposeTarget ||
+        isBaiting;
 
       if (canAttack) {
         moves.push({
@@ -266,16 +407,48 @@ export class MediumStrategy extends BaseStrategy {
   protected override determineOptimalPlacementMode(
     monsterToPlay: Card,
     data: FieldSnapshot,
+    overrideManaCost?: number,
   ): "ATK" | "DEF" {
     const { advantage, currentMana, playerMonsters, synergies } = data;
     const monsterData = monsterToPlay.getCardData();
     const atk = monsterData.atk || 0;
-    const remainingMana = currentMana - monsterData.manaCost;
+    const cost = overrideManaCost ?? monsterData.manaCost;
+    const remainingMana = currentMana - cost;
 
     const strongestEnemy = FieldAnalyzer.getStrongestMonsterTarget(
       playerMonsters,
       "ATK",
     );
+
+    const isNormalSummon = overrideManaCost === undefined;
+    const effect = monsterData.effects;
+
+    if (isNormalSummon && effect?.trigger === "ON_SUMMON") {
+      // Burn letal encerra o duelo imediatamente
+      if (effect.type === "BURN" && (effect.value || 0) >= data.playerLP) {
+        return "ATK";
+      }
+
+      //monster with on_summon effect trigger (destroy/bounce or other)
+      if (
+        (effect.type === "DESTROY" || effect.type === "BOUNCE") &&
+        effect.targetType?.includes("MONSTER") &&
+        strongestEnemy
+      ) {
+        const remainingEnemies = playerMonsters.filter(
+          (m) => m !== strongestEnemy,
+        );
+        const nextThreat = FieldAnalyzer.getStrongestMonsterTarget(
+          remainingEnemies,
+          "ATK",
+        );
+        const nextThreatAtk = nextThreat?.getCardData().atk || 0;
+
+        if (remainingEnemies.length === 0 || atk >= nextThreatAtk) {
+          return "ATK";
+        }
+      }
+    }
 
     if (!strongestEnemy) {
       if (atk > ASSUMED_DEF_WHEN_IS_FACEDOWN) return "ATK";
@@ -284,11 +457,16 @@ export class MediumStrategy extends BaseStrategy {
         ? strongestEnemy.getCardData().atk || 0
         : (strongestEnemy.getCardData().def ?? 0);
 
+      const beatsEnemy = strongestEnemy.isAtkMode
+        ? atk >= enemyValue
+        : atk > enemyValue;
+
       //if atk is equal or high than enemy value
-      if (atk >= enemyValue) return "ATK";
+      if (beatsEnemy) return "ATK";
     }
 
-    if (this.hasCombatTrickGameChanger(remainingMana, data)) return "ATK";
+    if (this.hasCombatTrickGameChanger(remainingMana, data, monsterToPlay))
+      return "ATK";
 
     if (synergies.hasKillTraps) return "ATK";
 
@@ -302,6 +480,7 @@ export class MediumStrategy extends BaseStrategy {
   private hasCombatTrickGameChanger(
     remainingMana: number,
     snapshot: FieldSnapshot,
+    monsterToCheck: Card,
   ): boolean {
     const { atkModifiers } = snapshot.synergies;
     const hand = this.context.getHand(this.side).hand;
@@ -321,19 +500,27 @@ export class MediumStrategy extends BaseStrategy {
       const isBuff = effect.type == "BOOST_ATK";
       const effectValue = effect.value || 0;
 
-      const availableManaForMonster = remainingMana - (isFromHand ? cost : 0);
+      if (isBuff) {
+        const result = EffectAnalyzer.analyzeSpecificAtkShift(
+          this.context,
+          monsterToCheck,
+          effectValue,
+          true,
+        );
+        if (result.isGameChanger) return true;
+      } else {
+        //nerf attack: check if nerf value is game changer
+        const strongestEnemy = FieldAnalyzer.getStrongestMonsterTarget(
+          snapshot.playerMonsters,
+          "ATK",
+        );
+        if (!strongestEnemy) continue;
 
-      const potencial = EffectAnalyzer.analyzeCombatStatShiftPotential(
-        this.context,
-        effectValue,
-        "atk",
-        isBuff,
-        availableManaForMonster,
-        "ALL",
-      );
-
-      if (potencial.isGameChanger) {
-        return true;
+        const myAtk = monsterToCheck.getCardData().atk || 0;
+        const enemyAtk = strongestEnemy.getCardData().atk || 0;
+        if (myAtk <= enemyAtk && myAtk > enemyAtk - effectValue) {
+          return true;
+        }
       }
     }
 

@@ -11,11 +11,11 @@ export abstract class BaseEvaluator implements ITacticalEvaluator {
   constructor(protected readonly context: IBattleContext) {}
 
   public evaluateMove(move: Move, snapshot: FieldSnapshot): number {
-    if (move.type === "PASS") return AI_CONFIG.SCORES.BASE_MOVE;
+    if (move.type === "PASS") return AI_CONFIG.SCORES.PASS_THRESHOLD;
 
     switch (move.type) {
       case "PLAY_MONSTER":
-        return this.evaluateMonsterPlay(move.card, snapshot);
+        return this.evaluateMonsterPlay(move.card, snapshot, move.mode);
       case "PLAY_SPELL":
         return this.evaluateSupportPlay(move.card, snapshot, move.params);
       case "ATTACK":
@@ -23,7 +23,7 @@ export abstract class BaseEvaluator implements ITacticalEvaluator {
       case "ACTIVATE_EFFECT":
         return this.evaluateEffectActivation(move.card, snapshot, move.target);
       case "CHANGE_POS":
-        return this.evaluatePositionChange(move.card, snapshot)
+        return this.evaluatePositionChange(move.card, snapshot);
       default:
         return 0;
     }
@@ -31,7 +31,7 @@ export abstract class BaseEvaluator implements ITacticalEvaluator {
 
   public shouldStopMainPhase(bestMove: Move, snapshot: FieldSnapshot): boolean {
     const score = this.evaluateMove(bestMove, snapshot);
-    return score < 5;
+    return score <= AI_CONFIG.SCORES.PASS_THRESHOLD;
   }
 
   public abstract getBestTarget(
@@ -57,6 +57,7 @@ export abstract class BaseEvaluator implements ITacticalEvaluator {
   protected abstract evaluateMonsterPlay(
     card: Card,
     snapshot: FieldSnapshot,
+    mode?: "ATK" | "DEF",
   ): number;
 
   protected abstract evaluateSupportPlay(

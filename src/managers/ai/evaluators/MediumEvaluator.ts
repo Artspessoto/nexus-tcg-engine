@@ -46,8 +46,12 @@ export class MediumEvaluator extends BaseEvaluator {
       DRAW_CARD: () => this.resourceScorer.scoreDrawEffect(),
       GAIN_MANA: (val) => this.resourceScorer.scoreManaEffect(val),
 
-      DESTROY: (_, eff, _snap, p) =>
-        this.actionScorer.scoreDestroyEffect(eff as ActionEffect, p?.target),
+      DESTROY: (_, eff, snap, p) =>
+        this.actionScorer.scoreDestroyEffect(
+          eff as ActionEffect,
+          snap,
+          p?.target,
+        ),
       REVIVE: (_, eff, snap) =>
         this.actionScorer.scoreReviveEffect(
           eff as ActionEffect,
@@ -82,7 +86,7 @@ export class MediumEvaluator extends BaseEvaluator {
       case "OFFENSIVE":
         return this.getOffensiveTarget(effect, snapshot);
       case "DEFENSIVE":
-        return this.getDefensiveTarget(npcMonsters);
+        return this.getDefensiveTarget(npcMonsters, effect);
       case "REVIVE":
         return this.getReviveTarget(effect as ActionEffect, snapshot);
       default:
@@ -105,8 +109,6 @@ export class MediumEvaluator extends BaseEvaluator {
   ): Card | null {
     const { playerMonsters, playerSupports, npcMonsters, advantage } = snapshot;
 
-    if (playerMonsters.length == 0) return null;
-
     if (
       (effect.type == "DESTROY" || effect.type == "BOUNCE") &&
       (effect.targetType == "SPELL" || effect.targetType == "TRAP")
@@ -123,6 +125,8 @@ export class MediumEvaluator extends BaseEvaluator {
       )[0];
     }
 
+    if (playerMonsters.length == 0) return null;
+
     //npc best attacker
     const npcBestMonster = FieldAnalyzer.getStrongestMonsterTarget(
       npcMonsters,
@@ -131,22 +135,31 @@ export class MediumEvaluator extends BaseEvaluator {
     const npcMaxAtk = npcBestMonster?.getCardData().atk || 0;
     const effectValue = effect.value || 0;
 
-    // enemy danger
-    const sortedEnemies = [...playerMonsters].sort((a, b) => {
-      const valA = a.isFaceDown
-        ? ASSUMED_DEF_WHEN_IS_FACEDOWN
-        : a.getCardData().atk || 0;
-      const valB = b.isFaceDown
-        ? ASSUMED_DEF_WHEN_IS_FACEDOWN
-        : b.getCardData().atk || 0;
+    const getEffectiveStat = (card: Card) => {
+      if (card.isFaceDown) return ASSUMED_DEF_WHEN_IS_FACEDOWN;
+      return card.isDefMode
+        ? card.getCardData().def || 0
+        : card.getCardData().atk || 0;
+    };
 
-      return valB - valA;
-    });
+    // enemy danger
+    const sortedEnemies = [...playerMonsters].sort(
+      (a, b) => getEffectiveStat(b) - getEffectiveStat(a),
+    );
 
     if (
       (effect.type == "DESTROY" || effect.type == "BOUNCE") &&
       effect.targetType?.includes("MONSTER")
     ) {
+      const invincibles = FieldAnalyzer.getInvincibleMonsters(
+        this.context,
+        "PLAYER",
+      );
+      if (invincibles.length > 0) {
+        return invincibles.sort(
+          (a, b) => getEffectiveStat(b) - getEffectiveStat(a),
+        )[0];
+      }
       return sortedEnemies[0] || null;
     }
 
@@ -173,29 +186,51 @@ export class MediumEvaluator extends BaseEvaluator {
       }
     }
 
-    for (const target of sortedEnemies) {
-      let targetPowerStat: number;
+    //filtered monster to apply nerf effect
+    const candidates =
+      effect.type === "NERF_ATK"
+        ? sortedEnemies.filter((m) => !m.isFaceDown && m.isAtkMode)
+        : effect.type === "NERF_DEF"
+          ? sortedEnemies.filter((m) => !m.isFaceDown && m.isDefMode)
+          : sortedEnemies;
 
-      if (target.isFaceDown) {
-        targetPowerStat = ASSUMED_DEF_WHEN_IS_FACEDOWN;
-      } else {
-        const isDef = target.isDefMode;
-        targetPowerStat = isDef
-          ? target.getCardData().def || 0
-          : target.getCardData().atk || 0;
-      }
+    if (candidates.length === 0) return null;
+
+    for (const target of candidates) {
+      const targetPowerStat = getEffectiveStat(target);
 
       if (
         targetPowerStat > npcMaxAtk &&
         targetPowerStat - effectValue < npcMaxAtk
-      )
+      ) {
         return target;
+      }
     }
 
-    return sortedEnemies[0];
+    return candidates[0];
   }
 
-  private getDefensiveTarget(npcMonsters: Card[]) {
+  private getDefensiveTarget(npcMonsters: Card[], effect: CardEffect) {
+    if (effect.type == "BOOST_DEF") {
+      //priority for monster in def position; if there're none, selects the one with higher def
+      const defMonsters = npcMonsters.filter(
+        (m) => m.isDefMode && !m.isFaceDown,
+      );
+      if (defMonsters.length > 0) {
+        return FieldAnalyzer.getStrongestMonsterTarget(defMonsters, "DEF");
+      }
+      return FieldAnalyzer.getStrongestMonsterTarget(npcMonsters, "DEF");
+    }
+
+    if (effect.type === "BOOST_ATK") {
+      const atkMonsters = npcMonsters.filter(
+        (m) => m.isAtkMode && !m.isFaceDown,
+      );
+      return (
+        FieldAnalyzer.getStrongestMonsterTarget(atkMonsters, "ATK") || null
+      );
+    }
+
     return FieldAnalyzer.getStrongestMonsterTarget(npcMonsters, "ATK") || null;
   }
 
@@ -234,9 +269,13 @@ export class MediumEvaluator extends BaseEvaluator {
     }
   }
 
-  protected evaluateMonsterPlay(card: Card, snapshot: FieldSnapshot): number {
+  protected evaluateMonsterPlay(
+    card: Card,
+    snapshot: FieldSnapshot,
+    mode: "ATK" | "DEF" = "ATK",
+  ): number {
     const cardData = card.getCardData();
-    const monsterStat: "ATK" | "DEF" = card.angle == 0 ? "ATK" : "DEF";
+    const monsterStat: "ATK" | "DEF" = mode;
 
     //monster power
     const powerValue =
@@ -244,8 +283,10 @@ export class MediumEvaluator extends BaseEvaluator {
 
     let actionScore = 15 + powerValue * 0.6;
 
-    actionScore += this.evaluateSlotManagement(card, snapshot);
+    if (snapshot.npcMonsters.length < 2)
+      actionScore += this.getHandFullRelief(snapshot);
 
+    actionScore += this.evaluateSlotManagement(card, snapshot);
     actionScore += this.evaluateTacticalSynergy(card, snapshot, monsterStat);
     actionScore += this.evaluateThreatResponse(card, snapshot, monsterStat);
 
@@ -271,7 +312,26 @@ export class MediumEvaluator extends BaseEvaluator {
       }
     }
 
+    if (monsterStat === "ATK" && cardData.effects?.trigger === "ON_SUMMON") {
+      const effect = cardData.effects;
+      const target = this.getBestTarget(effect, snapshot);
+      const hasValidTarget =
+        !EFFECTS_REQUIRING_TARGET.includes(effect.type) || target !== null;
+
+      if (hasValidTarget) {
+        const scorer = this.supportScorers[effect.type];
+        const effectScore = scorer
+          ? scorer(effect.value || 0, effect, snapshot, { target })
+          : 0;
+
+        if (effectScore > 0) {
+          actionScore += Math.min(effectScore * 0.7, 70);
+        }
+      }
+    }
+
     actionScore += this.evaluateManaEfficiency(cardData, snapshot, actionScore);
+    actionScore -= this.getCardCost(card, snapshot);
 
     return actionScore;
   }
@@ -281,28 +341,42 @@ export class MediumEvaluator extends BaseEvaluator {
     snapshot: FieldSnapshot,
     currentScore: number,
   ): number {
-    const { currentMana, synergies, advantage } = snapshot;
+    const { currentMana, synergies, advantage, npcMonsters, npcHandCards } =
+      snapshot;
+
+    if (currentMana <= 0 || npcMonsters.length === 0) return 0;
+
     const ratio = data.manaCost / currentMana;
+    const remainingMana = currentMana - data.manaCost;
     let value = 0;
 
     const isSafe = !advantage.isThreatened || synergies.hasKillTraps;
 
     //reactive priority: if AI is not under threat, save mana resources
     if (isSafe) {
-      //if card cost more than half mana available and own field is safe
-      if (ratio >= 0.5) {
-        value -= 45;
+      //check available mana to use strong card in next turn
+      const nextTurnGoal = npcHandCards.find((c) => {
+        const cost = c.getCardData().manaCost;
+        return cost > currentMana && cost <= currentMana + 2;
+      });
+
+      if (nextTurnGoal) {
+        const goalCost = nextTurnGoal.getCardData().manaCost;
+        if (remainingMana + 2 < goalCost) {
+          value -= 35;
+        }
+      } else if (ratio >= 0.5 && advantage.isWinning) {
+        value -= 25;
       }
 
-      //if is winning, save mana resources for other turns
       if (advantage.isWinning) {
-        value -= 20;
-      } else {
-        if (ratio > 0.8 && currentScore < 40) value -= 10;
+        value -= 15;
+      } else if (ratio > 0.8 && currentScore < 40) {
+        value -= 10;
       }
     }
 
-    if (currentMana - data.manaCost >= 2 && synergies.hasKillTraps) value += 15;
+    if (remainingMana >= 2 && synergies.hasKillTraps) value += 15;
 
     return value;
   }
@@ -325,6 +399,28 @@ export class MediumEvaluator extends BaseEvaluator {
 
     //lethal analysis
     if (playerLP <= criticalLP) return isBoardLocking ? 20 : 10;
+
+    //check stronger option into hand
+    const hasStrongerMonsterInHand = snapshot.npcHandCards.some(
+      (c) =>
+        c !== cardToPlay &&
+        c.getType().includes("MONSTER") &&
+        (c.getCardData().atk || 0) >= cardAtk + 15,
+    );
+
+    if (isBoardLocking && hasStrongerMonsterInHand && !advantage.isThreatened) {
+      return -80;
+    }
+
+    //overkill: player has <= 1 monster e npc has advantage
+    if (
+      snapshot.playerMonsters.length <= 1 &&
+      !advantage.isThreatened &&
+      npcMonsters.length >= 2 &&
+      cardAtk < 45
+    ) {
+      return -60;
+    }
 
     const isWeakCard = cardAtk < 38;
 
@@ -357,8 +453,8 @@ export class MediumEvaluator extends BaseEvaluator {
     if (!advantage.isThreatened) return 0;
 
     if (mode === "DEF") {
-      const threatPower = Math.abs(advantage.defensiveGap);
-      const isSolidDefense = cardData.def! > threatPower;
+      const strongestEnemyAtk = this.getStrongestEnemyAtk(snapshot);
+      const isSolidDefense = cardData.def! > strongestEnemyAtk;
 
       if (isSolidDefense) return 40;
 
@@ -439,6 +535,16 @@ export class MediumEvaluator extends BaseEvaluator {
     const effect = card.getCardData().effects;
     if (!effect) return 0;
 
+    const cardCost = this.getCardCost(card, snapshot);
+    const handRelief =
+      card.location === "HAND" ? this.getHandFullRelief(snapshot) : 0;
+
+    if (card.getType() === "TRAP" && card.location === "HAND") {
+      if (snapshot.npcSupports.length >= 3) return -50;
+      const baseTrapSet = 30;
+      return baseTrapSet - cardCost + handRelief;
+    }
+
     //dont apply effects in wrong situations
     if (EFFECTS_REQUIRING_TARGET.includes(effect.type) && !params?.target)
       return 0;
@@ -447,9 +553,21 @@ export class MediumEvaluator extends BaseEvaluator {
 
     const scorer = this.supportScorers[effect.type];
 
-    return scorer
+    const baseScore = scorer
       ? scorer(effectValue, effect, snapshot, params)
       : AI_CONFIG.SCORES.BASE_MOVE;
+
+    if (baseScore <= 0) {
+      if (handRelief > 0) {
+        const isSafeUtility = ["HEAL", "GAIN_MANA", "BOOST_DEF"].includes(
+          effect.type,
+        );
+        if (isSafeUtility) return handRelief;
+      }
+      return 0;
+    }
+
+    return baseScore - cardCost + handRelief;
   }
 
   protected evaluateAttack(
@@ -470,11 +588,14 @@ export class MediumEvaluator extends BaseEvaluator {
     const targetValue = (target.isAtkMode ? targetData.atk : targetDef) ?? 0;
 
     if (target.isFaceDown) {
-      const isWeakestAttacker = snapshot.npcMonsters.every(
+      const availableAttackers = snapshot.npcMonsters.filter(
+        (m) => !m.isFaceDown && m.isAtkMode && !m.hasAttacked,
+      );
+      const isWeakestAttacker = availableAttackers.every(
         (m) => (m.getCardData().atk || 0) >= attackerValue,
       );
 
-      if (snapshot.npcMonsters.length > 1) {
+      if (availableAttackers.length > 1) {
         //use the weakest monster to test enemy def
         if (isWeakestAttacker) return 120;
         //attack with strongest monster is a high risk (target with effect or high defense)
@@ -550,5 +671,20 @@ export class MediumEvaluator extends BaseEvaluator {
   ): number {
     if (card.isAtkMode) return 45;
     return 85;
+  }
+
+  private getHandFullRelief(snapshot: FieldSnapshot): number {
+    const maxHand = this.context.getHand("OPPONENT").maxHandSize;
+    return snapshot.npcHandCards.length >= maxHand
+      ? AI_CONFIG.FIELD.HAND_FULL_RELIEF
+      : 0;
+  }
+
+  private getCardCost(card: Card, snapshot: FieldSnapshot): number {
+    if (card.location !== "HAND") return 0;
+    const maxHand = this.context.getHand("OPPONENT").maxHandSize;
+    //full hand condition resets card cost to unlock hand
+    if (snapshot.npcHandCards.length >= maxHand) return 0;
+    return AI_CONFIG.SCORES.CARD_COST;
   }
 }

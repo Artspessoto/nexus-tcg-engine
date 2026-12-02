@@ -14,28 +14,101 @@ export class CombatScorer extends BaseScorer {
   ): number {
     if (!target) return 0;
 
+    const isBuff = effect.type == "BOOST_ATK";
     const isEnemy = target.owner !== this.side;
 
-    if (!isEnemy && !target.isAtkMode) return 0;
-    if (isEnemy && !target.isAtkMode) return 0; //no nerf enemy atk if is def mode
+    if (isBuff && (isEnemy || !target.isAtkMode)) return 0;
+    if (!isBuff && (!isEnemy || !target.isAtkMode)) return 0; //no nerf enemy atk if is def mode
 
-    const impact = EffectAnalyzer.analyzeCombatStatShiftPotential(
+    const isCombatReaction =
+      !isBuff && this.context.combat.currentAttacker === target;
+
+    if (isCombatReaction) {
+      const attackerAtk = target.getCardData().atk || 0;
+      const nerfedAtk = Math.max(0, attackerAtk - effect.value);
+      const defender = this.context.combat.currentTarget;
+
+      //direct attack
+      if (!defender) {
+        if (attackerAtk >= snapshot.npcLP) return AI_CONFIG.SCORES.GAME_CHANGER;
+        return effect.value >= 20 ? AI_CONFIG.TACTICS.KILL_POTENTIAL : 0;
+      }
+
+      const defenderStat = defender.isDefMode
+        ? defender.getCardData().def || 0
+        : defender.getCardData().atk || 0;
+
+      const wasFatal = defender.isDefMode
+        ? attackerAtk > defenderStat
+        : attackerAtk >= defenderStat;
+
+      const survivesAfterNerf = defender.isDefMode
+        ? nerfedAtk <= defenderStat
+        : nerfedAtk < defenderStat;
+
+      if (wasFatal && survivesAfterNerf) {
+        return AI_CONFIG.SCORES.GAME_CHANGER;
+      }
+
+      return 0;
+    }
+
+    const analysis = EffectAnalyzer.analyzeSpecificAtkShift(
       this.context,
+      target,
       effect.value,
-      "atk",
-      effect.type == "BOOST_ATK",
-      snapshot.currentMana,
-      "ALL",
+      isBuff,
     );
 
-    let score = impact.isGameChanger
-      ? AI_CONFIG.SCORES.GAME_CHANGER
-      : AI_CONFIG.SCORES.BASE_MOVE;
+    //game change situation (before the combat was draw/lost but now wins)
+    if (analysis.isGameChanger) {
+      let score = AI_CONFIG.SCORES.GAME_CHANGER;
+      if (isEnemy && snapshot.advantage.isThreatened) {
+        score += AI_CONFIG.FIELD.THREAT_HIGH;
+      }
+      return score;
+    }
 
-    if (isEnemy && snapshot.advantage.isThreatened)
-      score += AI_CONFIG.FIELD.THREAT_HIGH;
+    //it already defeat the target: only use the spell on lethal case or to deal a big dmg on enemy lp
+    if (analysis.alreadyWins && analysis.extraDamageToLP > 0) {
+      let projectedDamage = 0;
 
-    return score;
+      if (isBuff) {
+        const myAtk = target.getCardData().atk || 0;
+        if (snapshot.playerMonsters.length === 0) {
+          projectedDamage = myAtk + effect.value;
+        } else {
+          const weakestAtkEnemy = snapshot.playerMonsters
+            .filter((m) => !m.isFaceDown && m.isAtkMode)
+            .sort(
+              (a, b) => (a.getCardData().atk || 0) - (b.getCardData().atk || 0),
+            )[0];
+          const enemyAtk = weakestAtkEnemy?.getCardData().atk || 0;
+          projectedDamage = Math.max(0, myAtk + effect.value - enemyAtk);
+        }
+      } else {
+        const npcBestAtk =
+          FieldAnalyzer.getStrongestMonsterTarget(
+            snapshot.npcMonsters,
+            "ATK",
+          )?.getCardData().atk || 0;
+        const enemyAtk = target.getCardData().atk || 0;
+        projectedDamage = Math.max(
+          0,
+          npcBestAtk - Math.max(0, enemyAtk - effect.value),
+        );
+      }
+
+      if (projectedDamage >= snapshot.playerLP) {
+        return AI_CONFIG.SCORES.GAME_CHANGER;
+      }
+      if (analysis.extraDamageToLP >= 25 && snapshot.advantage.isWinning) {
+        return AI_CONFIG.TACTICS.KILL_POTENTIAL;
+      }
+    }
+
+    //doesnt the game change situation (dont need to use)
+    return 0;
   }
 
   public scoreDefShift(
@@ -43,17 +116,62 @@ export class CombatScorer extends BaseScorer {
     snapshot: FieldSnapshot,
     target?: Card | null,
   ): number {
-    if (!target || target.owner == this.side || !target.isDefMode) return 0;
+    if (!target) return 0;
+
+    const isBuff = effect.type == "BOOST_DEF";
+
+    if (isBuff) {
+      //boost def only to own monster
+      if (target.owner !== this.side) return 0;
+
+      const enemyMaxAtk =
+        FieldAnalyzer.getStrongestMonsterTarget(
+          snapshot.playerMonsters,
+          "ATK",
+        )?.getCardData().atk || 0;
+
+      if (enemyMaxAtk === 0) return 0;
+
+      const currentDef = target.getCardData().def || 0;
+      const boostedDef = currentDef + (effect.value || 0);
+
+      //buffs owns monster defense to defend enemy attack
+      if (currentDef < enemyMaxAtk && boostedDef >= enemyMaxAtk) {
+        let score = AI_CONFIG.TACTICS.POS_CHANGE + AI_CONFIG.FIELD.THREAT_HIGH;
+
+        if (boostedDef > enemyMaxAtk) {
+          score += 10; //reflect dmg to opponent
+        }
+
+        //extra bonus if at a disadvantage or in a weak position in terms of atk
+        const bestHandAtk =
+          FieldAnalyzer.getStrongestMonsterOptionOnHand(
+            snapshot.npcHandCards,
+            snapshot.currentMana,
+            "ATK",
+          )?.getCardData().atk || 0;
+
+        if (snapshot.advantage.isThreatened && bestHandAtk <= enemyMaxAtk) {
+          score += 35;
+        }
+        return score;
+      }
+      return 0;
+    }
+
+    //nerf def only in the enemy monster on def mode
+    if (target.owner === this.side || !target.isDefMode) return 0;
 
     const npcBestAtk =
       FieldAnalyzer.getStrongestMonsterTarget(
         snapshot.npcMonsters,
+        "ATK",
       )?.getCardData().atk || 0;
     const currentDef = target.getCardData().def || 0;
 
     if (
-      currentDef > npcBestAtk &&
-      currentDef - (effect.value || 0) <= npcBestAtk
+      currentDef >= npcBestAtk &&
+      currentDef - (effect.value || 0) < npcBestAtk
     ) {
       return AI_CONFIG.TACTICS.KILL_POTENTIAL + 10;
     }
@@ -85,7 +203,7 @@ export class CombatScorer extends BaseScorer {
 
     //1°: NPC monster can kill without change_pos
     if (npcBestAtk > currentEnemyStat) {
-      return AI_CONFIG.SCORES.BASE_MOVE;
+      return 0;
     }
 
     //2°: NPC with advantage and a strong monster in field priorize agressive action
@@ -121,6 +239,6 @@ export class CombatScorer extends BaseScorer {
       }
     }
 
-    return AI_CONFIG.SCORES.BASE_MOVE;
+    return 0;
   }
 }

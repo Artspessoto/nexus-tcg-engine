@@ -1,3 +1,4 @@
+import { ASSUMED_DEF_WHEN_IS_FACEDOWN } from "../../../constants/AIConfig";
 import type { IBattleContext } from "../../../interfaces/IBattleContext";
 import { Card } from "../../../objects/Card";
 import type { GameSide } from "../../../types/GameTypes";
@@ -155,18 +156,26 @@ export class FieldAnalyzer {
     );
 
     const opponentMaxAtk = opponentMonsters.reduce((max, card) => {
+      const canFightInAtk =
+        card.isAtkMode ||
+        (!card.hasChangedPosition &&
+          context.gameState.currentTurn > card.setTurn);
+
+      if (!canFightInAtk) return max;
+
       const atk = card.getCardData().atk || 0;
       return atk > max ? atk : max;
     }, 0);
 
     return myMonsters.filter((monster) => {
-      const isDefMode = monster.angle == 270 || monster.angle == -90;
+      if (monster.isFaceDown) {
+        return ASSUMED_DEF_WHEN_IS_FACEDOWN > opponentMaxAtk;
+      }
 
-      const stat = isDefMode
-        ? monster.getCardData().def || 0
-        : monster.getCardData().atk || 0;
+      if (monster.isDefMode)
+        return (monster.getCardData().def || 0) >= opponentMaxAtk;
 
-      return stat > opponentMaxAtk;
+      return (monster.getCardData().atk || 0) > opponentMaxAtk;
     });
   }
 

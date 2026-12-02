@@ -247,6 +247,7 @@ export const createMockBattleContext = (): IBattleContext => {
       addCardBack: vi.fn(),
     }),
     combat: {
+      currentTarget: null,
       isSelectingTarget: false,
       currentAttacker: null,
       isAnimating: false,

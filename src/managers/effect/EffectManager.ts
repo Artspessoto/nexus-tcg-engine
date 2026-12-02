@@ -138,15 +138,17 @@ export class EffectManager implements IEffectManager {
       REVIVE: async (effect, _side, source, AIInstructions) => {
         //AI already know who to revive
         if (AIInstructions?.target) {
-          this.resolveRevive(
+          await this.resolveRevive(
             AIInstructions.target,
             source,
             AIInstructions.mode || "ATK",
           );
-        } else {
-          //player need to manually select from graveyard
-          await this.handleRevive(effect, source);
+
+          return;
         }
+
+        //player need to manually select from graveyard
+        await this.handleRevive(effect, source);
       },
 
       PROTECT: () => console.log(""),
@@ -448,11 +450,11 @@ export class EffectManager implements IEffectManager {
     handManager.addCardBack(target);
   }
 
-  private resolveRevive(
+  private async resolveRevive(
     target: Card,
     source: Card,
     mode: PlacementMode = "ATK",
-  ) {
+  ): Promise<void> {
     const side = source.owner;
     target.active = true;
     const isMonster = target.getCardData().type.includes("MONSTER");
@@ -503,7 +505,7 @@ export class EffectManager implements IEffectManager {
       // this.context.selectedCard = target;
       this.context.selectedCard = null;
       this.context.field.occupySlot(side, "MONSTER", slot.index, target);
-      this.context.field.playCardToZone(target, slot.x, slot.y, mode);
+      await this.context.field.playCardToZone(target, slot.x, slot.y, mode);
       finishRevive();
     }
   }
