@@ -269,30 +269,18 @@ export class TutorialBoardScene extends Phaser.Scene {
       type: "MONSTER",
       positions: FIELD.PLAYER.MONSTER,
       color: COLORS.GOLD_GLOW,
-      shrinkW: 10,
-      shrinkH: 15,
-      offsetX: 0.5,
-      offsetY: 0,
     });
 
     const spellZonesContainer = this.createZoneGroup({
       type: "SPELL",
       positions: FIELD.PLAYER.SPELL,
-      color: "#55aaff",
-      shrinkW: 12,
-      shrinkH: 15,
-      offsetX: 1.5,
-      offsetY: 5,
+      color: COLORS.TYPE_SPELL,
     });
 
     const graveyardContainer = this.createZoneGroup({
       type: "GRAVEYARD",
       positions: [FIELD.PLAYER.GRAVEYARD],
-      color: 0x00ffff,
-      shrinkW: 10,
-      shrinkH: 15,
-      offsetX: 0.5,
-      offsetY: 0,
+      color: COLORS.GOLD_GLOW,
     });
 
     this.uiElements.set("FIELD_MONSTER_ZONES", monsterZonesContainer);
@@ -306,8 +294,8 @@ export class TutorialBoardScene extends Phaser.Scene {
       type,
       positions,
       color,
-      shrinkW,
-      shrinkH,
+      shrinkW = 0,
+      shrinkH = 0,
       offsetX = 0,
       offsetY = 0,
     } = config;
@@ -315,12 +303,11 @@ export class TutorialBoardScene extends Phaser.Scene {
     const container = this.add.container(0, 0).setDepth(0).setAlpha(0);
     const graphics = this.add.graphics();
 
-    const lineColor =
+    const glowColor =
       typeof color === "string"
         ? Phaser.Display.Color.HexStringToColor(color).color
         : color;
 
-    graphics.lineStyle(4, lineColor, 1);
     container.add(graphics);
 
     const finalWidth = FIELD.ZONE_SIZE.W - shrinkW;
@@ -336,16 +323,39 @@ export class TutorialBoardScene extends Phaser.Scene {
           .setData("index", index);
       }
 
-      graphics.strokeRoundedRect(
-        pos.x - finalWidth / 2 + offsetX,
-        pos.y - finalHeight / 2 + offsetY,
-        finalWidth,
-        finalHeight,
-        6, // radius
-      );
+      const rectX = pos.x - finalWidth / 2 + offsetX;
+      const rectY = pos.y - finalHeight / 2 + offsetY;
+
+      graphics.fillStyle(glowColor, 0.14);
+      graphics.fillRoundedRect(rectX, rectY, finalWidth, finalHeight, 6);
+      graphics.lineStyle(3, glowColor, 0.95);
+      graphics.strokeRoundedRect(rectX, rectY, finalWidth, finalHeight, 6);
     });
 
     return container;
+  }
+
+  private startZonePulse(
+    element: Phaser.GameObjects.Container | Phaser.GameObjects.Graphics,
+  ): void {
+    this.tweens.killTweensOf(element);
+    element.setAlpha(0.55);
+    this.tweens.add({
+      targets: element,
+      alpha: 1,
+      duration: 500,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+    });
+  }
+
+  private isFieldZoneGroup(id: TutorialElementId): boolean {
+    return (
+      id === "FIELD_MONSTER_ZONES" ||
+      id === "FIELD_SPELL_ZONES" ||
+      id === "FIELD_GRAVEYARD_ZONE"
+    );
   }
 
   private getFirstSlotCoords(type: "MONSTER" | "SPELL"): {
@@ -475,13 +485,13 @@ export class TutorialBoardScene extends Phaser.Scene {
       //remove overlay
       this.handleCameraReset(300);
 
-      const monsterZones = this.uiElements.get("FIELD_MONSTER_ZONES");
-      if (monsterZones) {
-        this.tweens.add({
-          targets: monsterZones,
-          alpha: 1,
-          duration: ANIMATIONS.DURATIONS.BASE,
-        });
+      const targetZoneKey: TutorialElementId = card.getType().includes("MONSTER")
+        ? "FIELD_MONSTER_ZONES"
+        : "FIELD_SPELL_ZONES";
+      const targetZones = this.uiElements.get(targetZoneKey);
+      if (targetZones) {
+        targetZones.setDepth(DEPTHS.UI_BASE);
+        this.startZonePulse(targetZones);
       }
 
       card.off("pointerover");
@@ -575,6 +585,16 @@ export class TutorialBoardScene extends Phaser.Scene {
         const expectedZoneType = card.getType().includes("MONSTER")
           ? "MONSTER"
           : "SPELL";
+        const zoneKey: TutorialElementId =
+          expectedZoneType === "MONSTER"
+            ? "FIELD_MONSTER_ZONES"
+            : "FIELD_SPELL_ZONES";
+        const zoneElement = this.uiElements.get(zoneKey);
+        if (zoneElement) {
+          this.tweens.killTweensOf(zoneElement);
+          zoneElement.setAlpha(0);
+        }
+
         if (targetZone.getData("type") === expectedZoneType) {
           const availableSlot = this.getFirstSlotCoords(expectedZoneType);
           this.showSelectMenu(
@@ -1361,7 +1381,9 @@ export class TutorialBoardScene extends Phaser.Scene {
       if (element) {
         element.setDepth(DEPTHS.UI_BASE);
 
-        if (id.includes("FIELD") || id == "PHASE_BUTTON") {
+        if (this.isFieldZoneGroup(id)) {
+          this.startZonePulse(element);
+        } else if (id.includes("FIELD") || id == "PHASE_BUTTON") {
           this.tweens.killTweensOf(element);
           this.tweens.add({
             targets: element,

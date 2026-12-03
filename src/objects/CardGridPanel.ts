@@ -3,6 +3,7 @@ import { THEME_CONFIG } from "../constants/ThemeConfig";
 import { TRANSLATIONS } from "../constants/Translations";
 import { LanguageManager } from "../managers/language/LanguageManager";
 import { drawToonPanel } from "../utils/PanelGraphics";
+import { parseCardDescription } from "../utils/CardTextUtils";
 import type { CardData } from "../types/CardTypes";
 import { Card } from "./Card";
 
@@ -19,7 +20,7 @@ export class CardGridPanel extends Phaser.GameObjects.Container {
   private cardDetailView!: Card;
   private detailNameText!: Phaser.GameObjects.Text;
   private badgesContainer!: Phaser.GameObjects.Container;
-  private detailDescText!: Phaser.GameObjects.Text;
+  private detailDescContainer!: Phaser.GameObjects.Container;
   private selectionHighlight!: Phaser.GameObjects.Graphics;
   private panelConfig!: CardGridPanelConfig;
   private cardScale: number = 0.28;
@@ -142,7 +143,7 @@ export class CardGridPanel extends Phaser.GameObjects.Container {
 
     if (firstCardItem) {
       const detailCenterX = gridWidth + MODAL.LIST.DETAIL_WIDTH / 2;
-      const textPaddingY = MODAL.LIST.TEXT_Y_START;
+      const textPaddingY = MODAL.LIST.TEXT_Y_START - 26;
       const { name, description } = this.languageManager.getCardTranslation(
         firstCardItem.id,
       );
@@ -150,50 +151,145 @@ export class CardGridPanel extends Phaser.GameObjects.Container {
       this.cardDetailView = new Card(
         this.scene,
         detailCenterX,
-        200,
+        182,
         firstCardItem,
         "PLAYER",
         "PLAYER",
-      ).setScale(0.75);
+      ).setScale(0.72);
 
       this.detailNameText = this.scene.add
         .text(detailCenterX, textPaddingY, name, {
           ...FONTS.STYLES.CARD_NAME,
-          wordWrap: { width: MODAL.LIST.DETAIL_WIDTH },
+          wordWrap: { width: MODAL.LIST.DETAIL_WIDTH - 20 },
         })
         .setOrigin(0.5);
 
-      this.detailDescText = this.scene.add
-        .text(
-          detailCenterX,
-          textPaddingY + (config.effectOnly ? 52 : 60),
-          this.formatDescription(description),
-          {
-            ...FONTS.STYLES.MODAL_CONTENT,
-            fontSize: config.effectOnly ? "14px" : "15px",
-            fontFamily: FONTS.FAMILY_PRIMARY,
-            lineSpacing: 3,
-            wordWrap: { width: MODAL.LIST.DETAIL_WIDTH - 40 },
-          },
-        )
-        .setOrigin(0.5, 0);
+      this.detailDescContainer = this.scene.add.container(0, 0);
 
-      this.add([this.cardDetailView, this.detailNameText, this.detailDescText]);
+      this.add([
+        this.cardDetailView,
+        this.detailNameText,
+        this.detailDescContainer,
+      ]);
 
       this.renderTypeBadges(firstCardItem);
+      this.renderDetailDescription(firstCardItem, description);
 
       //marks first card as 'select' by default
       this.updateHighlight(cellWidth / 2, 100);
     }
   }
 
-  private formatDescription(rawDescription?: string): string {
-    if (!rawDescription) return "";
-    if (this.panelConfig.effectOnly && rawDescription.includes("\n\n")) {
-      const parts = rawDescription.split("\n\n");
-      return parts[1].trim();
+  private renderDetailDescription(cardData: CardData, rawDescription?: string) {
+    const { MODAL } = LAYOUT_CONFIG;
+    const { COLORS, FONTS } = THEME_CONFIG;
+
+    this.detailDescContainer.removeAll(true);
+
+    const gridWidth = this.panelConfig.width - MODAL.LIST.DETAIL_WIDTH;
+    const boxPadSide = 16;
+    const boxX = gridWidth + boxPadSide;
+    const boxWidth = MODAL.LIST.DETAIL_WIDTH - boxPadSide * 2;
+    const centerX = gridWidth + MODAL.LIST.DETAIL_WIDTH / 2;
+
+    const { lore, effectTrigger, effectBody } = parseCardDescription(
+      rawDescription,
+      cardData.type,
+    );
+
+    const lang = this.languageManager.currentLang;
+    const effectLabel = TRANSLATIONS[lang].battle_scene.card_types.EFFECT;
+
+    let currentY = MODAL.LIST.TEXT_Y_START + 22;
+
+    if (!this.panelConfig.effectOnly && lore) {
+      const loreText = this.scene.add
+        .text(centerX, currentY, `"${lore}"`, {
+          fontSize: "13px",
+          fontFamily: FONTS.FAMILY_PRIMARY,
+          fontStyle: "italic",
+          color: "#a89f91",
+          align: "center",
+          wordWrap: { width: boxWidth - 8 },
+          lineSpacing: 2,
+        })
+        .setOrigin(0.5, 0);
+
+      this.detailDescContainer.add(loreText);
+      currentY += loreText.height + 12;
     }
-    return rawDescription;
+
+    if (effectBody) {
+      const padX = 12;
+      const padY = 9;
+      const innerX = boxX + padX + 3;
+      const innerWidth = boxWidth - padX * 2 - 3;
+
+      const accentHex =
+        cardData.type === "SPELL"
+          ? COLORS.TYPE_SPELL
+          : cardData.type === "TRAP"
+            ? COLORS.TYPE_TRAP
+            : COLORS.GOLD_GLOW;
+      const accentNum =
+        Phaser.Display.Color.HexStringToColor(accentHex).color;
+
+      const headerStr = effectTrigger
+        ? `✦ ${effectLabel} • ${effectTrigger.toUpperCase()}`
+        : `✦ ${effectLabel}`;
+
+      const headerText = this.scene.add.text(innerX, currentY + padY, headerStr, {
+        fontSize: "11px",
+        fontFamily: FONTS.FAMILY_PRIMARY,
+        fontStyle: "bold",
+        color: accentHex,
+        letterSpacing: 0.8,
+      });
+
+      const bodyText = this.scene.add.text(
+        innerX,
+        currentY + padY + headerText.height + 5,
+        effectBody,
+        {
+          fontSize: "13px",
+          fontFamily: FONTS.FAMILY_PRIMARY,
+          fontStyle: "bold",
+          color: "#ffffff",
+          wordWrap: { width: innerWidth },
+          lineSpacing: 3,
+        },
+      );
+
+      const boxHeight = padY * 2 + headerText.height + 5 + bodyText.height;
+      const boxBg = this.scene.add.graphics();
+      boxBg.fillStyle(0x211c17, 0.95);
+      boxBg.fillRoundedRect(boxX, currentY, boxWidth, boxHeight, 8);
+      boxBg.lineStyle(1.5, accentNum, 0.35);
+      boxBg.strokeRoundedRect(boxX, currentY, boxWidth, boxHeight, 8);
+      boxBg.fillStyle(accentNum, 0.95);
+      boxBg.fillRoundedRect(boxX, currentY, 4, boxHeight, {
+        tl: 8,
+        bl: 8,
+        tr: 0,
+        br: 0,
+      });
+
+      this.detailDescContainer.add([boxBg, headerText, bodyText]);
+    } else if (this.panelConfig.effectOnly && lore) {
+      const fallbackText = this.scene.add
+        .text(centerX, currentY, `"${lore}"`, {
+          fontSize: "13px",
+          fontFamily: FONTS.FAMILY_PRIMARY,
+          fontStyle: "italic",
+          color: "#a89f91",
+          align: "center",
+          wordWrap: { width: boxWidth - 8 },
+          lineSpacing: 2,
+        })
+        .setOrigin(0.5, 0);
+
+      this.detailDescContainer.add(fallbackText);
+    }
   }
 
   private updateDetailView(data: CardData) {
@@ -203,9 +299,8 @@ export class CardGridPanel extends Phaser.GameObjects.Container {
     this.cardDetailView.updateData(data);
 
     this.detailNameText.setText(name);
-    this.detailDescText.setText(this.formatDescription(description));
-
     this.renderTypeBadges(data);
+    this.renderDetailDescription(data, description);
   }
 
   private updateHighlight(x: number, y: number) {
@@ -243,7 +338,7 @@ export class CardGridPanel extends Phaser.GameObjects.Container {
 
     const gridWidth = this.panelConfig.width - MODAL.LIST.DETAIL_WIDTH; //x - 300
     const centerX = gridWidth + MODAL.LIST.DETAIL_WIDTH / 2; //x + 150
-    const badgeY = MODAL.LIST.TEXT_Y_START + 30; //380 + 30
+    const badgeY = MODAL.LIST.TEXT_Y_START + 2;
 
     const lang = this.languageManager.currentLang;
     const cardTypeTranslations = TRANSLATIONS[lang].battle_scene.card_types;

@@ -34,8 +34,8 @@ export interface ZoneConfig {
   type: "MONSTER" | "SPELL" | "GRAVEYARD";
   positions: { x: number; y: number }[];
   color: string | number;
-  shrinkW: number;
-  shrinkH: number;
+  shrinkW?: number;
+  shrinkH?: number;
   offsetX?: number;
   offsetY?: number;
 }

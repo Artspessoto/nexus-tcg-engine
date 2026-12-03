@@ -6,6 +6,7 @@ import type { IBattleContext } from "../../interfaces/IBattleContext";
 import type { IFieldManager, IFieldPlayResult } from "../field/IFieldManager";
 import type { Card } from "../../objects/Card";
 import type { GameSide, PlacementMode } from "../../types/GameTypes";
+import { playPositionEffect } from "../../utils/BattleVfx";
 
 export class FieldManager implements IFieldManager {
   private context: IBattleContext;
@@ -121,7 +122,13 @@ export class FieldManager implements IFieldManager {
       });
       // Base pedestal
       gfx.fillStyle(0xcfb35d, 0.35);
-      gfx.fillRoundedRect(gy.x - stoneW / 2 - 4, topY + stoneH - 3, stoneW + 8, 5, 2);
+      gfx.fillRoundedRect(
+        gy.x - stoneW / 2 - 4,
+        topY + stoneH - 3,
+        stoneW + 8,
+        5,
+        2,
+      );
       // Engraved cross inside tombstone
       gfx.lineStyle(2, 0xcfb35d, 0.45);
       gfx.lineBetween(gy.x, topY + 9, gy.x, topY + 23);
@@ -371,6 +378,15 @@ export class FieldManager implements IFieldManager {
             SHAKES.LIGHT.duration,
             SHAKES.LIGHT.intensity,
           );
+
+          if (isMonster) {
+            playPositionEffect(
+              this.context.engine,
+              targetX,
+              targetY,
+              isDefense ? "DEF" : "ATK",
+            );
+          }
           card.setDepth(10);
 
           this.setupFieldInteractions(card);

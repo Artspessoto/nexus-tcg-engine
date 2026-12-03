@@ -16,6 +16,7 @@ import { CardDetailsModal } from "../../objects/CardDetailsModal";
 import { PlayerStatsView } from "../../view/PlayerStatsView";
 import { NoticeBannerView } from "../../view/NoticeBannerView";
 import { ActionMenuView, type MenuOption } from "../../view/ActionMenuView";
+import { playPositionEffect } from "../../utils/BattleVfx";
 
 export class UIManager implements IUIManager {
   private context: IBattleContext;
@@ -448,6 +449,11 @@ export class UIManager implements IUIManager {
     card.animateFlip(() => {
       // card impact animation effect
       this.context.cameras.main.shake(100, 0.002);
+
+      if (card.owner == this.side) {
+        playPositionEffect(this.context.engine, card.x, card.y, "ATK");
+      }
+
       this.context.getHand(card.owner).showHand();
     });
   }
@@ -457,6 +463,12 @@ export class UIManager implements IUIManager {
     card.animateChangePosition(() => {
       // card impact animation effect
       this.context.cameras.main.shake(LIGHT.duration, LIGHT.intensity);
+
+      if (card.owner === this.side) {
+        const mode = card.isDefMode ? "DEF" : "ATK";
+        playPositionEffect(this.context.engine, card.x, card.y, mode);
+      }
+      
       this.context.getHand(card.owner).showHand();
     });
   }

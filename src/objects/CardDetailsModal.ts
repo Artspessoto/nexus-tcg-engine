@@ -7,6 +7,7 @@ import type { GameSide } from "../types/GameTypes";
 import { LanguageManager } from "../managers/language/LanguageManager";
 import { TRANSLATIONS } from "../constants/Translations";
 import { drawToonPanel } from "../utils/PanelGraphics";
+import { parseCardDescription } from "../utils/CardTextUtils";
 
 interface CardDetailsData {
   cardData: CardData;
@@ -109,20 +110,13 @@ export class CardDetailsModal extends Phaser.GameObjects.Container {
     this.badgesContainer = this.scene.add.container(0, 0);
     this.renderBadges(textStartX, badgeY);
 
-    const descText = this.scene.add.text(textStartX, badgeY + 35, description, {
-      fontSize: "16px",
-      fontFamily: FONTS.FAMILY_PRIMARY,
-      color: "#DDDDDD",
-      wordWrap: { width: textWidth },
-      lineSpacing: 8,
-    });
-
-    // this.scene.add.text(textStartX, startY + 350, '"Só o básico..."', {
-    //   fontSize: "18px",
-    //   fontStyle: "italic",
-    //   color: "#888888",
-    //   wordWrap: { width: textWidth },
-    // });
+    const descContainer = this.renderDescriptionSection(
+      textStartX,
+      badgeY + 34,
+      textWidth,
+      description,
+      borderColor,
+    );
 
     const closeBtn = new ToonButton(scene, {
       x: startX + DETAIL.WIDTH - 30,
@@ -141,9 +135,105 @@ export class CardDetailsModal extends Phaser.GameObjects.Container {
       this.badgesContainer,
       displayCard,
       titleText,
-      descText,
+      descContainer,
       closeBtn,
     ]);
+  }
+
+  private renderDescriptionSection(
+    x: number,
+    startY: number,
+    width: number,
+    rawDescription: string,
+    accentColor: number,
+  ): Phaser.GameObjects.Container {
+    const { FONTS, COLORS } = THEME_CONFIG;
+    const lang = LanguageManager.getInstance().currentLang;
+    const effectLabel = TRANSLATIONS[lang].battle_scene.card_types.EFFECT;
+    const { lore, effectTrigger, effectBody } = parseCardDescription(
+      rawDescription,
+      this.cardData.type,
+    );
+
+    const container = this.scene.add.container(0, 0);
+    let currentY = startY;
+
+    if (lore) {
+      const loreText = this.scene.add.text(x, currentY, `"${lore}"`, {
+        fontSize: "15px",
+        fontFamily: FONTS.FAMILY_PRIMARY,
+        fontStyle: "italic",
+        color: "#a89f91",
+        wordWrap: { width },
+        lineSpacing: 5,
+      });
+      container.add(loreText);
+      currentY += loreText.height + 22;
+    }
+
+    if (effectBody) {
+      const padX = 16;
+      const padY = 14;
+      const innerX = x + padX + 4;
+      const innerWidth = width - padX * 2 - 4;
+
+      const headerStr = effectTrigger
+        ? `✦ ${effectLabel} • ${effectTrigger.toUpperCase()}`
+        : `✦ ${effectLabel}`;
+
+      const accentHex =
+        this.cardData.type === "SPELL"
+          ? COLORS.TYPE_SPELL
+          : this.cardData.type === "TRAP"
+            ? COLORS.TYPE_TRAP
+            : COLORS.GOLD_GLOW;
+      const boxAccentNum =
+        this.cardData.type === "EFFECT_MONSTER"
+          ? Phaser.Display.Color.HexStringToColor(COLORS.GOLD_GLOW).color
+          : accentColor;
+
+      const headerText = this.scene.add.text(innerX, currentY + padY, headerStr, {
+        fontSize: "12px",
+        fontFamily: FONTS.FAMILY_PRIMARY,
+        fontStyle: "bold",
+        color: accentHex,
+        letterSpacing: 1,
+      });
+
+      const bodyText = this.scene.add.text(
+        innerX,
+        currentY + padY + headerText.height + 8,
+        effectBody,
+        {
+          fontSize: "16px",
+          fontFamily: FONTS.FAMILY_PRIMARY,
+          fontStyle: "bold",
+          color: "#ffffff",
+          wordWrap: { width: innerWidth },
+          lineSpacing: 6,
+        },
+      );
+
+      const boxHeight = padY * 2 + headerText.height + 8 + bodyText.height;
+      const boxBg = this.scene.add.graphics();
+      boxBg.fillStyle(0x211c17, 0.96);
+      boxBg.fillRoundedRect(x, currentY, width, boxHeight, 10);
+      boxBg.lineStyle(1.5, boxAccentNum, 0.35);
+      boxBg.strokeRoundedRect(x, currentY, width, boxHeight, 10);
+
+      //left accent bar
+      boxBg.fillStyle(boxAccentNum, 0.95);
+      boxBg.fillRoundedRect(x, currentY, 5, boxHeight, {
+        tl: 10,
+        bl: 10,
+        tr: 0,
+        br: 0,
+      });
+
+      container.add([boxBg, headerText, bodyText]);
+    }
+
+    return container;
   }
 
   private renderBadges(startX: number, y: number) {

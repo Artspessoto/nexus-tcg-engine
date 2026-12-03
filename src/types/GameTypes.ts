@@ -4,6 +4,7 @@ import type { Card } from "../objects/Card";
 export type Difficulty = "EASY" | "MEDIUM";
 export type GamePhase = "DRAW" | "MAIN" | "BATTLE" | "CHANGE_TURN";
 export type PlacementMode = "ATK" | "DEF" | "FACE_UP" | "SET";
+export type DefaultMode = "ATK" | "DEF";
 
 export type CardTranslation = {
   name: string;
