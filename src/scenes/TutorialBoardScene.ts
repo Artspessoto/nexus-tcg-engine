@@ -1410,7 +1410,6 @@ export class TutorialBoardScene extends Phaser.Scene {
 
       if (isFieldZoneGroup) {
         this.tweens.killTweensOf(container);
-        // this.showDummyHand();
 
         this.tweens.add({
           targets: container,

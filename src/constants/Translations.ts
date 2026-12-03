@@ -7,7 +7,6 @@ export const TRANSLATIONS = {
       guide: "GUIA",
       easy: "Fácil",
       medium: "Médio",
-      hard: "Difícil",
       tutorial: "TUTORIAL",
     },
     tutorial: {
@@ -227,7 +226,7 @@ export const TRANSLATIONS = {
       ALLIGATOR_WARRIOR: {
         name: "Jacaré Guerreiro",
         description:
-          "Um guerreiro incomum com poder anormal.\n\nPerfurante: Ao atacar um monstro em Modo de Defesa, o dano excedente atinge os pontos de vida.",
+          "Um guerreiro incomum com poder anormal.\n\nPerfurante: O dano excedente na Defesa atinge os pontos de vida.",
       },
       KING_KNIGHT: {
         name: "Rei Esqueleto",
@@ -314,7 +313,6 @@ export const TRANSLATIONS = {
       guide: "GUIDE",
       easy: "Easy",
       medium: "Medium",
-      hard: "Hard",
       tutorial: "TUTORIAL",
     },
     tutorial: {

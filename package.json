@@ -1,12 +1,17 @@
 {
-  "name": "toon_castle",
+  "name": "nexus-tcg-engine",
   "private": true,
-  "version": "0.4.1",
+  "version": "0.4.3",
   "type": "module",
   "author": "Arthur Martins Lopes Spessoto <artspessoto@gmail.com>",
   "license": "MIT",
-  "description": "Toon Castle is a strategic roguelike card game built with Phaser and TypeScript, featuring event-driven architecture and a weighted heuristc AI.",
-  "keywords": ["phaser3", "typescript", "event-driven", "vite"],
+  "description": "Toon Castle is a strategic roguelike card game built with Phaser and TypeScript, featuring event-driven architecture and a weighted heuristic AI.",
+  "keywords": [
+    "phaser3",
+    "typescript",
+    "event-driven",
+    "vite"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "rimraf dist && tsc && vite build",
@@ -39,7 +44,6 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.53.0",
     "vite": "^7.2.4",
-    "vite-plugin-phaser": "^0.0.1",
     "vitest": "^4.0.18"
   },
   "dependencies": {

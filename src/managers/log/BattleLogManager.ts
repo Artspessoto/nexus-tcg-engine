@@ -49,57 +49,57 @@ export class BattleLogManager implements IBattleLogManager {
           mode: data.mode, //"ATK" | "DEF" | "FACE_UP" | "SET" << need improve for translations response
         }),
       });
-
-      //battle resolution
-      EventBus.on(GameEvent.BATTLE_RESOLVED, (data) => {
-        const attackerName = data.attacker.getName();
-        const targetName = data.target.getName();
-        this.addEntry({
-          type: "ATTACK",
-          side: data.attacker.owner,
-          cardNameKey: attackerName,
-          targetNameKey: targetName,
-          amount: data.damage,
-          messageKey: formatTemplate(this.translations.battle_resolved, {
-            attackerName,
-            targetName,
-            damage: data.damage,
-          }),
-        });
-      });
-
-      //direct attack
-      EventBus.on(GameEvent.DIRECT_ATTACK, (data) => {
-        const attackerName = data.attacker.getName();
-        const damage = data.damage;
-        this.addEntry({
-          type: "ATTACK",
-          side: data.attacker.owner,
-          cardNameKey: attackerName,
-          amount: damage,
-          messageKey: formatTemplate(this.translations.direct_attack, {
-            attackerName,
-            damage,
-          }),
-        });
-      });
-
-      //card effect ativation
-      EventBus.on(GameEvent.EFFECT_ACTIVATED, (data) => {
-        const cardName = data.card.getName();
-        this.addEntry({
-          type: "EFFECT",
-          side: data.card.owner,
-          cardNameKey: cardName,
-          messageKey: formatTemplate(this.translations.effect_activated, {
-            cardName,
-            effectType: data.effect.type, //improve translations to resolve this error cases: "DRAW_CARD"
-          }),
-        });
-      });
-
-      //to do other events to history
     });
+
+    //battle resolution
+    EventBus.on(GameEvent.BATTLE_RESOLVED, (data) => {
+      const attackerName = data.attacker.getName();
+      const targetName = data.target.getName();
+      this.addEntry({
+        type: "ATTACK",
+        side: data.attacker.owner,
+        cardNameKey: attackerName,
+        targetNameKey: targetName,
+        amount: data.damage,
+        messageKey: formatTemplate(this.translations.battle_resolved, {
+          attackerName,
+          targetName,
+          damage: data.damage,
+        }),
+      });
+    });
+
+    //direct attack
+    EventBus.on(GameEvent.DIRECT_ATTACK, (data) => {
+      const attackerName = data.attacker.getName();
+      const damage = data.damage;
+      this.addEntry({
+        type: "ATTACK",
+        side: data.attacker.owner,
+        cardNameKey: attackerName,
+        amount: damage,
+        messageKey: formatTemplate(this.translations.direct_attack, {
+          attackerName,
+          damage,
+        }),
+      });
+    });
+
+    //card effect activation
+    EventBus.on(GameEvent.EFFECT_ACTIVATED, (data) => {
+      const cardName = data.card.getName();
+      this.addEntry({
+        type: "EFFECT",
+        side: data.card.owner,
+        cardNameKey: cardName,
+        messageKey: formatTemplate(this.translations.effect_activated, {
+          cardName,
+          effectType: data.effect.type, //improve translations to resolve this error cases: "DRAW_CARD"
+        }),
+      });
+    });
+
+    //to do other events to history
   }
 
   private addEntry(

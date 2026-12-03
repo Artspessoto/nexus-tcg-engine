@@ -151,7 +151,7 @@ export class EffectManager implements IEffectManager {
         await this.handleRevive(effect, source);
       },
 
-      PROTECT: () => console.log(""),
+      PROTECT: () => Logger.warn(""),
     };
   }
 

@@ -38,8 +38,8 @@ export class DeckGenerator {
         // targetMonsterCount = Phaser.Math.Between(11, 12);
         targetMonsterCount = Phaser.Math.Between(7, 8);
         break;
-      case "HARD":
-        targetMonsterCount = 10;
+      // case "HARD":
+      //   targetMonsterCount = 10;
         break;
     }
 

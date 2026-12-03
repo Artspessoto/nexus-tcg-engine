@@ -3,7 +3,6 @@ import type { IAIStrategy } from "./interfaces/IAIStrategy";
 import type { IBattleContext } from "../../interfaces/IBattleContext";
 import type { Difficulty, Move } from "../../types/GameTypes";
 import { EasyStrategy } from "./strategies/EasyStrategy";
-import { HardStrategy } from "./strategies/HardStrategy";
 import { MediumStrategy } from "./strategies/MediumStrategy";
 import type { Card } from "../../objects/Card";
 
@@ -17,7 +16,6 @@ export class AIManager implements IAIManager {
     const strategies = {
       EASY: EasyStrategy,
       MEDIUM: MediumStrategy,
-      HARD: HardStrategy,
     };
 
     this.strategy = new strategies[difficulty || "EASY"](context);

@@ -150,7 +150,6 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
 
     this.field.setupFieldZones();
 
-    // this.phaseTextBg = this.add.rectangle(640, 360, 500, 40, 0x000000, 0.8);
     this.phaseButton = new ToonButton(this, {
       x: BATTLE.PHASE_BUTTON.x,
       y: BATTLE.PHASE_BUTTON.y,
@@ -318,7 +317,12 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
         );
       } else {
         //deck out
-        Logger.warn("SYSTEM", "Deck out");
+        Logger.warn("SYSTEM", "Opponent deck out");
+        EventBus.emit(GameEvent.GAME_OVER, {
+          loserSide: "OPPONENT",
+          reason: "DECK OUT",
+        });
+        return;
       }
 
       this.time.delayedCall(1000, () => {
