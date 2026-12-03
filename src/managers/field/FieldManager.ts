@@ -1,3 +1,4 @@
+import Phaser from "phaser";
 import { LAYOUT_CONFIG } from "../../constants/LayoutConfig";
 import { THEME_CONFIG } from "../../constants/ThemeConfig";
 import { EventBus } from "../../events/EventBus";

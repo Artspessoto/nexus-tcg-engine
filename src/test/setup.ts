@@ -11,6 +11,21 @@ vi.mock("phaser", () => {
           UUID: vi.fn(() => "mocked-uuid-1234"),
         },
       },
+      Display: {
+        Color: {
+          HexStringToColor: vi.fn((hex: string) => ({
+            color: parseInt(hex.replace("#", ""), 16) || 0,
+          })),
+          IntegerToColor: vi.fn((color: number) => ({
+            red: (color >> 16) & 0xff,
+            green: (color >> 8) & 0xff,
+            blue: color & 0xff,
+          })),
+          GetColor: vi.fn(
+            (r: number, g: number, b: number) => (r << 16) | (g << 8) | b,
+          ),
+        },
+      },
       GameObjects: {
         GameObject: class {},
         Sprite: class {},

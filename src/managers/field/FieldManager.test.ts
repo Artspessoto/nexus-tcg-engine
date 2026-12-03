@@ -342,4 +342,75 @@ describe("FieldManager", () => {
       );
     });
   });
+
+  describe("slot highlights", () => {
+    it("does not highlight slots when phase is not MAIN, activePlayer is OPPONENT, or mana is insufficient", () => {
+      const card = createMockCard({
+        getType: vi.fn().mockReturnValue("MONSTER"),
+        getCardData: vi.fn().mockReturnValue({ manaCost: 2 }),
+      });
+
+      mockContext.currentPhase = "BATTLE";
+      fieldManager.highlightValidSlots(card);
+      expect(mockContext.add.graphics).not.toHaveBeenCalled();
+
+      mockContext.currentPhase = "MAIN";
+      Object.defineProperty(mockContext.gameState, "activePlayer", {
+        value: "OPPONENT",
+        configurable: true,
+      });
+      fieldManager.highlightValidSlots(card);
+      expect(mockContext.add.graphics).not.toHaveBeenCalled();
+
+      Object.defineProperty(mockContext.gameState, "activePlayer", {
+        value: "PLAYER",
+        configurable: true,
+      });
+      vi.mocked(mockContext.gameState.getMana).mockReturnValue(1);
+      fieldManager.highlightValidSlots(card);
+      expect(mockContext.add.graphics).not.toHaveBeenCalled();
+    });
+
+    it("highlights available monster, spell, and trap slots and clears them", () => {
+      const monsterCard = createMockCard({
+        getType: vi.fn().mockReturnValue("MONSTER"),
+        getCardData: vi.fn().mockReturnValue({ manaCost: 1 }),
+      });
+      const spellCard = createMockCard({
+        getType: vi.fn().mockReturnValue("SPELL"),
+        getCardData: vi.fn().mockReturnValue({ manaCost: 1 }),
+      });
+      const trapCard = createMockCard({
+        getType: vi.fn().mockReturnValue("TRAP"),
+        getCardData: vi.fn().mockReturnValue({ manaCost: 1 }),
+      });
+
+      fieldManager.monsterSlots.PLAYER[0] = createMockCard();
+      fieldManager.highlightValidSlots(monsterCard);
+      expect(mockContext.add.graphics).toHaveBeenCalledTimes(1);
+      expect(mockContext.tweens.add).toHaveBeenCalled();
+
+      fieldManager.highlightValidSlots(spellCard);
+      fieldManager.highlightValidSlots(trapCard);
+      expect(mockContext.add.graphics).toHaveBeenCalledTimes(1);
+
+      fieldManager.clearSlotHighlights();
+    });
+
+    it("does not start pulse tween when all matching slots are occupied", () => {
+      fieldManager.monsterSlots.PLAYER = [
+        createMockCard(),
+        createMockCard(),
+        createMockCard(),
+      ];
+      const monsterCard = createMockCard({
+        getType: vi.fn().mockReturnValue("MONSTER"),
+        getCardData: vi.fn().mockReturnValue({ manaCost: 1 }),
+      });
+
+      fieldManager.highlightValidSlots(monsterCard);
+
+      expect(mockContext.tweens.add).not.toHaveBeenCalled();
+    });
+  });
 });
