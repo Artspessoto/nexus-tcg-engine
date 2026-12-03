@@ -26,6 +26,9 @@ export class FieldManager implements IFieldManager {
     OPPONENT: [] as Card[],
   };
 
+  private slotHighlightGraphics?: Phaser.GameObjects.Graphics;
+  private slotHighlightTween?: Phaser.Tweens.Tween;
+
   constructor(context: IBattleContext) {
     this.context = context;
 
@@ -61,6 +64,148 @@ export class FieldManager implements IFieldManager {
           .setData("index", i);
       });
     });
+
+    this.drawSlotEmblems();
+  }
+
+  private drawSlotEmblems(): void {
+    const { FIELD } = LAYOUT_CONFIG;
+    const { DEPTHS } = THEME_CONFIG;
+    const emblemDepth = DEPTHS.BACKGROUND + 2;
+    const sides: GameSide[] = ["PLAYER", "OPPONENT"];
+
+    const gfx = this.context.add.graphics().setDepth(emblemDepth);
+
+    sides.forEach((side) => {
+      // Subtle sword emblem engraved on monster zones
+      FIELD[side].MONSTER.forEach((pos) => {
+        this.context.add
+          .image(pos.x, pos.y, "crossed-swords")
+          .setDisplaySize(32, 32)
+          .setTint(0xffe082)
+          .setAlpha(0.15)
+          .setDepth(emblemDepth);
+      });
+
+      // Subtle arcane diamond emblem engraved on spell/trap zones
+      FIELD[side].SPELL.forEach((pos) => {
+        const s = 14;
+        gfx.lineStyle(2, 0x8be9fd, 0.22);
+        gfx.lineBetween(pos.x, pos.y - s, pos.x + s, pos.y);
+        gfx.lineBetween(pos.x + s, pos.y, pos.x, pos.y + s);
+        gfx.lineBetween(pos.x, pos.y + s, pos.x - s, pos.y);
+        gfx.lineBetween(pos.x - s, pos.y, pos.x, pos.y - s);
+        gfx.fillStyle(0x8be9fd, 0.16);
+        gfx.fillCircle(pos.x, pos.y, 3);
+      });
+
+      // Graveyard tombstone emblem so left slots are immediately recognizable
+      const gy = FIELD[side].GRAVEYARD;
+      const stoneW = 28;
+      const stoneH = 32;
+      const topY = gy.y - stoneH / 2;
+
+      gfx.fillStyle(0xcfb35d, 0.16);
+      gfx.fillRoundedRect(gy.x - stoneW / 2, topY, stoneW, stoneH, {
+        tl: 14,
+        tr: 14,
+        bl: 3,
+        br: 3,
+      });
+      gfx.lineStyle(2, 0xcfb35d, 0.42);
+      gfx.strokeRoundedRect(gy.x - stoneW / 2, topY, stoneW, stoneH, {
+        tl: 14,
+        tr: 14,
+        bl: 3,
+        br: 3,
+      });
+      // Base pedestal
+      gfx.fillStyle(0xcfb35d, 0.35);
+      gfx.fillRoundedRect(gy.x - stoneW / 2 - 4, topY + stoneH - 3, stoneW + 8, 5, 2);
+      // Engraved cross inside tombstone
+      gfx.lineStyle(2, 0xcfb35d, 0.45);
+      gfx.lineBetween(gy.x, topY + 9, gy.x, topY + 23);
+      gfx.lineBetween(gy.x - 5, topY + 14, gy.x + 5, topY + 14);
+    });
+  }
+
+  public highlightValidSlots(card: Card): void {
+    this.clearSlotHighlights();
+
+    if (
+      this.context.currentPhase !== "MAIN" ||
+      this.context.gameState.activePlayer !== "PLAYER"
+    ) {
+      return;
+    }
+
+    const cardData = card.getCardData();
+    const currentMana = this.context.gameState.getMana("PLAYER");
+    if (cardData.manaCost > currentMana) return;
+
+    const cardType = card.getType();
+    const zoneType: "MONSTER" | "SPELL" = cardType.includes("MONSTER")
+      ? "MONSTER"
+      : "SPELL";
+
+    const slots =
+      zoneType === "MONSTER"
+        ? this.monsterSlots.PLAYER
+        : this.spellSlots.PLAYER;
+    const coords = LAYOUT_CONFIG.FIELD.PLAYER[zoneType];
+    const { W, H } = LAYOUT_CONFIG.FIELD.ZONE_SIZE;
+    const { COLORS, DEPTHS } = THEME_CONFIG;
+
+    const hexStr =
+      zoneType === "MONSTER"
+        ? COLORS.GOLD_GLOW
+        : cardType === "TRAP"
+          ? COLORS.TYPE_TRAP
+          : COLORS.TYPE_SPELL;
+    const glowColor = Phaser.Display.Color.HexStringToColor(hexStr).color;
+
+    if (!this.slotHighlightGraphics) {
+      this.slotHighlightGraphics = this.context.add
+        .graphics()
+        .setDepth(DEPTHS.BOARD_FIELD - 2);
+    }
+
+    const gfx = this.slotHighlightGraphics;
+    gfx.clear();
+
+    let hasAny = false;
+    slots.forEach((occupied, i) => {
+      if (occupied !== null) return;
+      hasAny = true;
+      const pos = coords[i];
+      gfx.fillStyle(glowColor, 0.14);
+      gfx.fillRoundedRect(pos.x - W / 2, pos.y - H / 2, W, H, 6);
+      gfx.lineStyle(3, glowColor, 0.95);
+      gfx.strokeRoundedRect(pos.x - W / 2, pos.y - H / 2, W, H, 6);
+    });
+
+    if (!hasAny) return;
+
+    gfx.setAlpha(0.55);
+    this.slotHighlightTween = this.context.tweens.add({
+      targets: gfx,
+      alpha: 1,
+      duration: 500,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+    });
+  }
+
+  public clearSlotHighlights(): void {
+    if (this.slotHighlightTween) {
+      this.slotHighlightTween.stop();
+      this.slotHighlightTween = undefined;
+    }
+    if (this.slotHighlightGraphics) {
+      this.slotHighlightGraphics.clear();
+      this.slotHighlightGraphics.setAlpha(0);
+    }
   }
 
   public getFirstAvailableSlot(side: GameSide, type: "MONSTER" | "SPELL") {
@@ -242,6 +387,7 @@ export class FieldManager implements IFieldManager {
 
     card.visualElements.setY(0);
     card.visualElements.setScale(1);
+    card.setHandVisuals();
 
     this.context.tweens.add({
       targets: card,

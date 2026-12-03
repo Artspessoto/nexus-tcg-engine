@@ -134,6 +134,18 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
     );
     bg.setDisplaySize(SCREEN.WIDTH, SCREEN.HEIGHT).setDepth(DEPTHS.BACKGROUND);
 
+    // Light board dimmer to gently soften baked neon slot glow
+    this.add
+      .rectangle(
+        SCREEN.CENTER_X,
+        SCREEN.CENTER_Y,
+        SCREEN.WIDTH,
+        SCREEN.HEIGHT,
+        COLORS.OVERLAY_BLACK,
+        0.07,
+      )
+      .setDepth(DEPTHS.BACKGROUND + 1);
+
     //global stage: temp container ensures activated cards always render on top
     this.overlayLayer = this.add
       .container(0, 0)
@@ -154,10 +166,11 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
       x: BATTLE.PHASE_BUTTON.x,
       y: BATTLE.PHASE_BUTTON.y,
       text: "",
-      fontSize: "14px",
-      textColor: "#fff",
+      fontSize: "15px",
+      textColor: "#ffffff",
       color: COMPONENTS.BUTTONS.PHASE.color,
-      hoverColor: COMPONENTS.BUTTONS.PHASE.color,
+      hoverColor: COMPONENTS.BUTTONS.PHASE.hoverColor,
+      borderColor: COMPONENTS.BUTTONS.PHASE.borderColor,
       width: BATTLE.PHASE_BUTTON.width,
       height: BATTLE.PHASE_BUTTON.height,
     });
@@ -169,7 +182,7 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
       text: "⏸",
       textColor: COMPONENTS.BUTTONS.PRIMARY.textColor,
       color: COMPONENTS.BUTTONS.PHASE.color,
-      hoverColor: COMPONENTS.BUTTONS.PHASE.color,
+      hoverColor: COMPONENTS.BUTTONS.PHASE.hoverColor,
       borderColor: COLORS.GOLD_METAL,
       width: BATTLE.PAUSE_BUTTON.width,
       height: BATTLE.PAUSE_BUTTON.height,
@@ -637,8 +650,7 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
                   duration: ANIMATIONS.DURATIONS.MEDIUM_SLOW,
                   ease: ANIMATIONS.EASING.SMOOTH,
                   onComplete: () => {
-                    card.setHandVisuals();
-                    card.fieldStatsBadge?.setVisible(true);
+                    card.setFieldVisuals();
                     this.currentHand.showHand();
 
                     card.setInteractive({ useHandCursor: true });
@@ -717,9 +729,9 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
 
     const gameOverText = this.add
       .text(SCREEN.CENTER_X, SCREEN.CENTER_Y - 50, displayMessage, {
-        fontSize: "60px",
+        fontSize: "64px",
         fontFamily: FONTS.FAMILY_DISPLAY,
-        fontStyle: "bold italic",
+        fontStyle: "italic",
         stroke: "#000000",
         strokeThickness: 6,
         color: textColor,
@@ -813,9 +825,7 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
         text: battle_buttons.surrender,
         width: 200,
         height: 50,
-        textColor: "#fff",
-        color: 0x1a1a1a,
-        hoverColor: 0x333333,
+        ...THEME_CONFIG.COMPONENTS.BUTTONS.SECONDARY,
       }).setDepth(DEPTHS.OVERLAY_BANNER);
 
       giveUpBtn.on("pointerdown", () => {
@@ -831,9 +841,7 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
         text: battle_buttons.back_to_menu,
         width: 220,
         height: 50,
-        textColor: "#fff",
-        color: 0x1a1a1a,
-        hoverColor: 0x333333,
+        ...THEME_CONFIG.COMPONENTS.BUTTONS.SECONDARY,
       }).setDepth(DEPTHS.OVERLAY_BANNER);
 
       menuBtn.on("pointerdown", () => {

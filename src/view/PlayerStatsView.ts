@@ -1,5 +1,6 @@
 import { LAYOUT_CONFIG } from "../constants/LayoutConfig";
 import { THEME_CONFIG } from "../constants/ThemeConfig";
+import { drawToonPanel } from "../utils/PanelGraphics";
 import type { GameSide } from "../types/GameTypes";
 
 export interface PlayerStatsViewConfig {
@@ -17,6 +18,8 @@ export class PlayerStatsView {
 
   public lpContainer: Phaser.GameObjects.Container;
   private lpText!: Phaser.GameObjects.Text;
+  private lpBarFill!: Phaser.GameObjects.Graphics;
+  private readonly lpBarBounds = { x: 112, y: 88, width: 120, height: 12 };
 
   public manaContainer: Phaser.GameObjects.Container;
   private manaText!: Phaser.GameObjects.Text;
@@ -52,42 +55,32 @@ export class PlayerStatsView {
     const container = this.scene.add.container(X, yPos);
 
     const bg = this.scene.add.graphics();
+    drawToonPanel(bg, {
+      x: 0,
+      y: 0,
+      width: WIDTH,
+      height: HEIGHT,
+      radius: RADIUS,
+      borderColor: COLORS.GOLD_METAL,
+      borderWidth: 2.5,
+      alpha: 0.94,
+    });
 
-    // bg.fillStyle(COLORS.OVERLAY_BLACK, 0.5);
-    // bg.fillRoundedRect(4, 4, WIDTH, HEIGHT, RADIUS);
+    // LP bar track background
+    const { x: barX, y: barY, width: barW, height: barH } = this.lpBarBounds;
+    bg.fillStyle(0x0c0a09, 0.95);
+    bg.fillRoundedRect(barX, barY, barW, barH, 6);
+    bg.lineStyle(1.5, 0x544a3b, 0.9);
+    bg.strokeRoundedRect(barX, barY, barW, barH, 6);
 
-    // bg.fillStyle(COLORS.STONE_DARK, 1);
-    // bg.fillRoundedRect(0, 0, WIDTH, HEIGHT, RADIUS);
-
-    // bg.lineStyle(4, COLORS.GOLD_METAL, 1);
-    // bg.strokeRoundedRect(0, 0, WIDTH, HEIGHT, RADIUS);
-
-    // bg.lineStyle(2, COLORS.OVERLAY_BLACK, 0.3);
-    // bg.strokeRoundedRect(3, 3, WIDTH - 6, HEIGHT - 6, RADIUS - 2);
-    bg.fillStyle(COLORS.OVERLAY_BLACK, 0.6);
-    bg.fillRoundedRect(4, 6, WIDTH, HEIGHT, RADIUS);
-
-    //gradient
-    //4 colors(top left, top right, left bottom, right bottom)
-    bg.fillGradientStyle(
-      COLORS.UI_BG_TOP,
-      COLORS.UI_BG_TOP,
-      COLORS.UI_BG_BOTTOM,
-      COLORS.UI_BG_BOTTOM,
-      1,
-    );
-    bg.fillRoundedRect(0, 0, WIDTH, HEIGHT, RADIUS);
-
-    bg.lineStyle(3, COLORS.GOLD_METAL, 1);
-    bg.strokeRoundedRect(0, 0, WIDTH, HEIGHT, RADIUS);
-
-    bg.lineStyle(1, COLORS.OVERLAY_BLACK, 0.5);
-    bg.strokeRoundedRect(3, 3, WIDTH - 6, HEIGHT - 6, RADIUS - 2);
+    this.lpBarFill = this.scene.add.graphics();
+    this.drawLPBarFill(initialLP);
 
     const nameText = this.scene.add
       .text(0, 0, playerName, {
-        fontFamily: THEME_CONFIG.FONTS.FAMILY_DISPLAY,
+        fontFamily: THEME_CONFIG.FONTS.FAMILY_PRIMARY,
         fontSize: "16px",
+        fontStyle: "bold",
         color: "#EAEAEA",
       })
       .setOrigin(0.0);
@@ -102,7 +95,7 @@ export class PlayerStatsView {
 
     const textStyle = {
       fontFamily: THEME_CONFIG.FONTS.FAMILY_DISPLAY,
-      fontSize: "36px",
+      fontSize: "34px",
       color: COLORS.GOLD_GLOW,
     };
 
@@ -113,21 +106,22 @@ export class PlayerStatsView {
 
     const elementsToRender: Phaser.GameObjects.GameObject[] = [
       bg,
+      this.lpBarFill,
       nameText,
       labelLP,
       this.lpText,
     ];
 
-    nameText.setPosition(110, 15);
-    labelLP.setPosition(110, 60);
-    this.lpText.setPosition(145, 60);
+    nameText.setPosition(112, 14);
+    labelLP.setPosition(112, 54);
+    this.lpText.setPosition(144, 54);
 
     const isNPC = this.side == "OPPONENT";
     const defaultAvatarTexture = isNPC ? "enemy_face_1" : "player_face_1";
-    const avatarSize = isNPC ? 105 : 120;
+    const avatarSize = 104;
 
     this.avatarImage = this.scene.add
-      .image(55, HEIGHT / 2, "avatars_profile", defaultAvatarTexture)
+      .image(56, HEIGHT / 2, "avatars_profile", defaultAvatarTexture)
       .setOrigin(0.5, 0.5)
       .setDisplaySize(avatarSize, avatarSize);
 
@@ -191,12 +185,39 @@ export class PlayerStatsView {
       duration: ANIMATIONS.DURATIONS.VERY_SLOW,
       ease: ANIMATIONS.EASING.SMOOTH,
       onUpdate: () => {
-        this.lpText.setText(Math.floor(lpCounter.value).toString());
+        const currentValue = Math.floor(lpCounter.value);
+        this.lpText.setText(currentValue.toString());
+        this.drawLPBarFill(currentValue);
       },
       onComplete: () => {
+        this.drawLPBarFill(targetLP);
         this.updateAvatarExpression(targetLP);
       },
     });
+  }
+
+  private drawLPBarFill(currentLP: number): void {
+    if (!this.lpBarFill) return;
+    const { x, y, width, height } = this.lpBarBounds;
+    const ratio = Phaser.Math.Clamp(currentLP / this.maxLP, 0, 1);
+
+    this.lpBarFill.clear();
+    if (ratio <= 0) return;
+
+    const fillColor =
+      ratio > 0.6 ? 0x4cd964 : ratio > 0.3 ? 0xf5a623 : 0xff4d4d;
+    const innerPad = 2;
+    const fillW = Math.max(6, (width - innerPad * 2) * ratio);
+    const fillH = height - innerPad * 2;
+
+    this.lpBarFill.fillStyle(fillColor, 1);
+    this.lpBarFill.fillRoundedRect(
+      x + innerPad,
+      y + innerPad,
+      fillW,
+      fillH,
+      4,
+    );
   }
 
   public animateManaChange(amount: number) {

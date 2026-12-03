@@ -32,6 +32,7 @@ export const createMockGameObject = () => {
     setDepth: vi.fn().mockReturnThis(),
     setAlpha: vi.fn().mockReturnThis(),
     setScale: vi.fn().mockReturnThis(),
+    setDisplaySize: vi.fn().mockReturnThis(),
     setX: vi.fn().mockReturnThis(),
     setY: vi.fn().mockReturnThis(),
     setOrigin: vi.fn().mockReturnThis(),
@@ -39,9 +40,12 @@ export const createMockGameObject = () => {
     setText: vi.fn().mockReturnThis(),
     setColor: vi.fn().mockReturnThis(),
     setStrokeStyle: vi.fn().mockReturnThis(),
+    clear: vi.fn().mockReturnThis(),
     fillStyle: vi.fn().mockReturnThis(),
     fillRoundedRect: vi.fn().mockReturnThis(),
+    fillCircle: vi.fn().mockReturnThis(),
     lineStyle: vi.fn().mockReturnThis(),
+    lineBetween: vi.fn().mockReturnThis(),
     strokeRoundedRect: vi.fn().mockReturnThis(),
     destroy: vi.fn(),
     // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
@@ -58,8 +62,8 @@ export const createMockGameObject = () => {
     iterate: vi.fn((cb) =>
       cb({ setTint: vi.fn(), clearTint: vi.fn(), setAlpha: vi.fn() }),
     ),
-    clearTint: vi.fn(),
-    setTint: vi.fn(),
+    clearTint: vi.fn().mockReturnThis(),
+    setTint: vi.fn().mockReturnThis(),
   };
 };
 
@@ -299,6 +303,8 @@ export const createMockBattleContext = (): IBattleContext => {
       },
       graveyardSlot: { PLAYER: [], OPPONENT: [] },
       setupFieldZones: vi.fn(),
+      highlightValidSlots: vi.fn(),
+      clearSlotHighlights: vi.fn(),
       getFirstAvailableSlot: vi.fn(),
       occupySlot: vi.fn(),
       releaseSlot: vi.fn(),

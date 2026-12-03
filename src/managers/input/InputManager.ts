@@ -146,6 +146,7 @@ export class InputManager implements IInputManager {
       }
 
       this.context.gameState.setDragging(true);
+      this.context.field.highlightValidSlots?.(card);
       this.context.tweens.killTweensOf(card);
       this.context.tweens.killTweensOf(card.visualElements);
 
@@ -171,6 +172,7 @@ export class InputManager implements IInputManager {
 
     card.on("dragend", (_pointer: Phaser.Input.Pointer, dropped: boolean) => {
       this.context.gameState.setDragging(false);
+      this.context.field.clearSlotHighlights?.();
       const activeSide = this.context.gameState.activePlayer;
       if (!dropped) this.context.getHand(activeSide).reorganizeHand();
       this.context.tweens.add({
@@ -184,6 +186,7 @@ export class InputManager implements IInputManager {
     card.on(
       "drop",
       (_pointer: Phaser.Input.Pointer, targetZone: Phaser.GameObjects.Zone) => {
+        this.context.field.clearSlotHighlights?.();
         if (this.isSelectionLocked()) return;
         this.context.handleCardDrop(targetZone, card);
       },

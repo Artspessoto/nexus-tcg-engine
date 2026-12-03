@@ -62,9 +62,10 @@ export class ActionMenuView {
       x,
       y,
       ...THEME_CONFIG.COMPONENTS.BUTTONS.PRIMARY,
+      borderWidth: 2,
       height: 40,
       width: option.width || 120,
-      fontSize: "12px",
+      fontSize: "13px",
       icon: option.icon,
     }).setDepth(THEME_CONFIG.DEPTHS.OVERLAY_MENU);
 

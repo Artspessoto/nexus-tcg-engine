@@ -13,6 +13,8 @@ export interface IFieldManager {
   graveyardSlot: { PLAYER: Card[]; OPPONENT: Card[] };
 
   setupFieldZones(): void;
+  highlightValidSlots?(card: Card): void;
+  clearSlotHighlights?(): void;
 
   releaseSlot(card: Card, side: GameSide): void;
   occupySlot(

@@ -33,7 +33,7 @@ export const LAYOUT_CONFIG = {
     BACK_Y: 560,
   },
   BATTLE: {
-    PHASE_BUTTON: { x: 1120, y: 420, width: 200, height: 60 },
+    PHASE_BUTTON: { x: 1120, y: 406, width: 200, height: 60 },
     PAUSE_BUTTON: { x: 1130, y: 30, width: 60, height: 40 },
     ACTIVATION_CENTER: { x: 640, y: 360 },
     OVERLAY_DEPTH: 20000,
@@ -54,32 +54,32 @@ export const LAYOUT_CONFIG = {
     OPPONENT: { x: 1122, y: 170 },
   },
   FIELD: {
-    ZONE_SIZE: { W: 110, H: 150 },
+    ZONE_SIZE: { W: 96, H: 132 },
     PLAYER: {
       MONSTER: [
-        { x: 505, y: 450 },
-        { x: 645, y: 450 },
-        { x: 787, y: 450 },
+        { x: 508, y: 450 },
+        { x: 646, y: 450 },
+        { x: 784, y: 450 },
       ],
       SPELL: [
-        { x: 510, y: 605 },
-        { x: 645, y: 605 },
-        { x: 787, y: 605 },
+        { x: 508, y: 604 },
+        { x: 646, y: 604 },
+        { x: 784, y: 604 },
       ],
-      GRAVEYARD: { x: 108, y: 450 },
+      GRAVEYARD: { x: 110, y: 450 },
     },
     OPPONENT: {
       MONSTER: [
-        { x: 505, y: 280 },
-        { x: 645, y: 280 },
-        { x: 787, y: 280 },
+        { x: 508, y: 279 },
+        { x: 646, y: 279 },
+        { x: 784, y: 279 },
       ],
       SPELL: [
-        { x: 510, y: 127 },
-        { x: 647, y: 127 },
-        { x: 784, y: 127 },
+        { x: 508, y: 126 },
+        { x: 646, y: 126 },
+        { x: 784, y: 126 },
       ],
-      GRAVEYARD: { x: 110, y: 280 },
+      GRAVEYARD: { x: 110, y: 278 },
     },
   },
   UI: {
@@ -92,8 +92,8 @@ export const LAYOUT_CONFIG = {
       HEIGHT: 120,
       RADIUS: 12,
       X: 30,
-      Y_PLAYER: 580,
-      Y_OPPONENT: 40,
+      Y_PLAYER: 570,
+      Y_OPPONENT: 30,
     },
   },
   MODAL: {

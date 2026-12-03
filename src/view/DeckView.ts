@@ -12,7 +12,7 @@ export class DeckView {
   }
 
   public createDeckVisual(initialCount: number): void {
-    const { COLORS, DEPTHS } = THEME_CONFIG;
+    const { COLORS, DEPTHS, FONTS } = THEME_CONFIG;
     for (let i = 8; i >= 0; i--) {
       const xOffset = i * 2;
     //   const yOffset = 0;
@@ -45,18 +45,26 @@ export class DeckView {
       this.container.add(deckCard);
     }
 
+    const badgeW = 42;
+    const badgeH = 24;
+    const badgeY = 95;
+
+    const badgeBg = this.scene.add.graphics().setDepth(DEPTHS.UI_BASE);
+    badgeBg.fillStyle(0x000000, 0.55);
+    badgeBg.fillRoundedRect(-badgeW / 2, badgeY - badgeH / 2, badgeW, badgeH, 10);
+
     this.countText = this.scene.add
-      .text(0, 95, initialCount.toString(), {
-        fontSize: "20px",
+      .text(0, badgeY, initialCount.toString(), {
+        fontFamily: FONTS.FAMILY_DISPLAY,
+        fontSize: "21px",
         color: "#FFD966",
-        fontStyle: "bold",
         stroke: "#000",
-        strokeThickness: 3,
+        strokeThickness: 4,
       })
       .setOrigin(0.5)
-      .setDepth(DEPTHS.UI_BASE);
+      .setDepth(DEPTHS.UI_BASE + 1);
 
-      this.container.add(this.countText);
+    this.container.add([badgeBg, this.countText]);
   }
 
   public updateCounterVisual(newCount: number) {

@@ -24,7 +24,7 @@ export class PhaseManager implements IPhaseManager {
       this.phaseTimer.remove();
       this.phaseTimer = undefined;
     }
-    const { PHASE } = THEME_CONFIG.COMPONENTS.BUTTONS;
+    const { PHASE, PHASE_BATTLE, PHASE_END } = THEME_CONFIG.COMPONENTS.BUTTONS;
     const { phaseButton } = this.context;
     const isPlayerTurn = this.context.gameState.activePlayer == "PLAYER";
     const currentTurn = this.context.gameState.currentTurn;
@@ -39,6 +39,8 @@ export class PhaseManager implements IPhaseManager {
           this.turn,
           this.context.translationText.draw_phase,
           PHASE.color,
+          PHASE.borderColor,
+          PHASE.textColor,
         );
 
         if (isPlayerTurn) {
@@ -49,15 +51,31 @@ export class PhaseManager implements IPhaseManager {
         }
         break;
       case "MAIN": {
-        const buttonText =
-          currentTurn == 1
-            ? translations.battle_buttons.end_turn
-            : translations.battle_buttons.to_battle;
-        phaseButton.updatePhase(this.turn, buttonText, PHASE.color);
+        const isFirstTurnEnd = currentTurn == 1;
+        const buttonText = isFirstTurnEnd
+          ? translations.battle_buttons.end_turn
+          : translations.battle_buttons.to_battle;
+        const activeTheme = isFirstTurnEnd ? PHASE_END : PHASE_BATTLE;
 
         if (isPlayerTurn) {
-          phaseButton.setInteractive().setAlpha(1);
+          phaseButton
+            .setInteractive()
+            .setAlpha(1)
+            .updatePhase(
+              this.turn,
+              buttonText,
+              activeTheme.color,
+              activeTheme.borderColor,
+              activeTheme.textColor,
+            );
         } else {
+          phaseButton.updatePhase(
+            this.turn,
+            buttonText,
+            PHASE.color,
+            PHASE.borderColor,
+            PHASE.textColor,
+          );
           this.setOpponentState(phaseButton);
         }
         break;
@@ -71,7 +89,9 @@ export class PhaseManager implements IPhaseManager {
             .updatePhase(
               this.turn,
               translations.battle_buttons.end_turn,
-              PHASE.color,
+              PHASE_END.color,
+              PHASE_END.borderColor,
+              PHASE_END.textColor,
             );
         } else {
           this.setOpponentState(phaseButton);
