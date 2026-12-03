@@ -366,7 +366,22 @@ describe("CombatManager", () => {
       expect(mockContext.field.moveToGraveyard).toHaveBeenCalledWith(card);
 
       expect(card.setAlpha).toHaveBeenCalledWith(1);
-      expect(card.setScale).toHaveBeenCalledWith(1);
+      expect(card.setScale).toHaveBeenCalledWith(
+        THEME_CONFIG.COMPONENTS.CARD.SCALES.FIELD_ATK,
+      );
+    });
+
+    it("should shake camera when destroyed by EFFECT cause", () => {
+      const card = setupTestCard({ owner: "OPPONENT" });
+      mockContext.field.monsterSlots.OPPONENT = [card];
+
+      combatManager.destroyCard(card, "OPPONENT", false, "EFFECT");
+
+      expect(mockContext.cameras.main.shake).toHaveBeenCalled();
+      expect(mockContext.field.releaseSlot).toHaveBeenCalledWith(
+        card,
+        "OPPONENT",
+      );
     });
 
     it("destroy spell card using spellSlots", () => {

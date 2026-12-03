@@ -110,6 +110,7 @@ export const THEME_CONFIG = {
       BOUNCE: "Bounce.easeOut",
       ACCELERATE: "Sine.easeIn",
       CUBIC: "Cubic.easeOut",
+      COLLAPSE: "Power2.easeIn",
     },
     SHAKES: {
       LIGHT: { duration: 100, intensity: 0.002 },

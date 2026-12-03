@@ -239,7 +239,12 @@ describe("EffectManager", () => {
         { target },
       );
 
-      expect(context.combat.destroyCard).toHaveBeenCalledWith(target, "PLAYER");
+      expect(context.combat.destroyCard).toHaveBeenCalledWith(
+        target,
+        "PLAYER",
+        false,
+        "EFFECT",
+      );
     });
 
     it("should bounce card to hand or send to graveyard when hand is full", async () => {

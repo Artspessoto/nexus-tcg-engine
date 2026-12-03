@@ -190,7 +190,7 @@ export class DecisionModal extends Phaser.GameObjects.Container {
       targets: this,
       y: destinationY,
       duration: 200,
-      ease: "Cubic.easeOut",
+      ease: THEME_CONFIG.ANIMATIONS.EASING.CUBIC,
     });
   }
 }

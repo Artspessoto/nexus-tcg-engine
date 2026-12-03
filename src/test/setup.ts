@@ -5,6 +5,10 @@ vi.mock("phaser", () => {
     default: {
       Math: {
         Between: vi.fn((min: number, _max: number) => min),
+        RadToDeg: vi.fn((rad: number) => (rad * 180) / Math.PI),
+      },
+      BlendModes: {
+        ADD: 1,
       },
       Utils: {
         String: {

@@ -2,6 +2,7 @@ import {
   EFFECTS_REQUIRING_TARGET,
   OFFENSIVE_EFFECTS,
 } from "../../../constants/AIConfig";
+import { THEME_CONFIG } from "../../../constants/ThemeConfig";
 import { EventBus } from "../../../events/EventBus";
 import { GameEvent } from "../../../events/GameEvents";
 import type { IBattleContext } from "../../../interfaces/IBattleContext";
@@ -109,7 +110,7 @@ export abstract class BaseStrategy implements IAIStrategy {
           monsterEffect?.trigger == "ON_SUMMON" &&
           !move.card.hasActivatedEffect
         ) {
-          await this.delay(800);
+          await this.delay(THEME_CONFIG.ANIMATIONS.DURATIONS.VERY_SLOW);
 
           const snapshot = this.createFieldSnapshot();
           const target =

@@ -464,7 +464,13 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
           effect?.trigger == "ON_SUMMON";
 
         if (isSpellActivated || isMonsterOnSummon) {
-          await new Promise((resolve) => this.time.delayedCall(500, resolve));
+          const { DURATIONS } = THEME_CONFIG.ANIMATIONS;
+          const activationDelay = isMonsterOnSummon
+            ? DURATIONS.VERY_SLOW
+            : DURATIONS.SLOW;
+          await new Promise((resolve) =>
+            this.time.delayedCall(activationDelay, resolve),
+          );
           await this.cardActivation(card, activeSide);
         }
       },

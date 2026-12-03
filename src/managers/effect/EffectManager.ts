@@ -537,7 +537,7 @@ export class EffectManager implements IEffectManager {
         "def",
       ),
     DESTROY: async (target) =>
-      this.context.combat.destroyCard(target, target.owner),
+      this.context.combat.destroyCard(target, target.owner, false, "EFFECT"),
     CHANGE_POS: (target) => this.resolveChangePosition(target),
     BOUNCE: async (target) => {
       this.resolveBounce(target);

@@ -6,6 +6,11 @@ import type { ICombatManager } from "./ICombatManager";
 import type { Card } from "../../objects/Card";
 import type { GameSide } from "../../types/GameTypes";
 import { Logger } from "../../utils/Logger";
+import {
+  playCardDestroyEffect,
+  playHitSparkEffect,
+  type DestroyCause,
+} from "../../utils/BattleVfx";
 import type { PassiveEffect } from "../../types/CardTypes";
 
 export class CombatManager implements ICombatManager {
@@ -423,6 +428,7 @@ export class CombatManager implements ICombatManager {
     const { COLORS, ANIMATIONS } = THEME_CONFIG;
     const { MEDIUM } = ANIMATIONS.SHAKES;
     this.context.cameras.main.shake(MEDIUM.duration, MEDIUM.intensity);
+    playHitSparkEffect(this.context.engine, target.x, target.y);
 
     this.applyTint(target, COLORS.TINT_IMPACT);
     this.context.time.delayedCall(100, () => this.applyTint(target, null));
@@ -432,8 +438,10 @@ export class CombatManager implements ICombatManager {
     card: Card,
     side: GameSide,
     silentEffect: boolean = false,
+    cause: DestroyCause = "COMBAT",
   ) {
-    const { DURATIONS, EASING } = THEME_CONFIG.ANIMATIONS;
+    const { DURATIONS, EASING, SHAKES } = THEME_CONFIG.ANIMATIONS;
+    const { FIELD_ATK } = THEME_CONFIG.COMPONENTS.CARD.SCALES;
     const currentSlots = card.getType().includes("MONSTER")
       ? this.context.field["monsterSlots"][side]
       : this.context.field["spellSlots"][side];
@@ -462,22 +470,34 @@ export class CombatManager implements ICombatManager {
       return;
     }
 
+    if (cause === "EFFECT") {
+      this.context.cameras.main.shake(
+        SHAKES.LIGHT.duration,
+        SHAKES.LIGHT.intensity,
+      );
+    }
+
+    playCardDestroyEffect(this.context.engine, card.x, card.y, cause);
+
+    const destroyTint = cause === "EFFECT" ? 0xc77dff : 0xff7b29;
+    const currentScale = card.scale || FIELD_ATK;
+
     this.context.tweens.add({
       targets: card,
       alpha: 0,
-      scale: 1.4,
-      duration: DURATIONS.SLOW,
-      ease: EASING.SNAPPY,
+      scale: currentScale * 0.55,
+      angle: card.angle + 10,
+      duration: DURATIONS.BASE,
+      ease: EASING.COLLAPSE,
       onStart: () => {
-        this.applyTint(card, THEME_CONFIG.COLORS.TINT_IMPACT);
+        this.applyTint(card, destroyTint);
       },
       onComplete: () => {
-        card.setFaceUp();
-        this.context.field.moveToGraveyard(card);
-
-        card.setAlpha(1);
-        card.setScale(1);
         this.applyTint(card, null);
+        card.setFaceUp();
+        card.setScale(FIELD_ATK);
+        card.setAlpha(1);
+        this.context.field.moveToGraveyard(card);
       },
     });
   }
