@@ -4,6 +4,7 @@ import { LanguageManager } from "../managers/language/LanguageManager";
 import { TRANSLATIONS } from "../constants/Translations";
 import { LAYOUT_CONFIG } from "../constants/LayoutConfig";
 import { THEME_CONFIG } from "../constants/ThemeConfig";
+import { drawToonPanel } from "../utils/PanelGraphics";
 import type { NameTranslations } from "../types/GameTypes";
 
 export class NameScene extends Phaser.Scene {
@@ -28,7 +29,7 @@ export class NameScene extends Phaser.Scene {
     const text: NameTranslations = TRANSLATIONS[lang].name_scene;
 
     const { SCREEN } = LAYOUT_CONFIG;
-    const { COLORS, FONTS } = THEME_CONFIG;
+    const { COLORS, FONTS, COMPONENTS } = THEME_CONFIG;
 
     this.add
       .image(SCREEN.CENTER_X, SCREEN.CENTER_Y, "background")
@@ -43,44 +44,64 @@ export class NameScene extends Phaser.Scene {
       0.7,
     );
 
+    const panelW = 440;
+    const panelH = 400;
+    const panelX = SCREEN.CENTER_X - panelW / 2;
+    const panelY = SCREEN.CENTER_Y - panelH / 2;
+
+    const panel = this.add.graphics();
+    drawToonPanel(panel, {
+      x: panelX,
+      y: panelY,
+      width: panelW,
+      height: panelH,
+      radius: 18,
+      borderColor: COLORS.GOLD_METAL,
+      borderWidth: 2.5,
+      alpha: 0.88,
+    });
+
     this.add
-      .text(SCREEN.CENTER_X, 200, text.title, {
-        fontSize: "40px",
-        color: "#ffcc00",
+      .text(SCREEN.CENTER_X, panelY + 64, text.title, {
+        fontSize: "38px",
+        color: COLORS.GOLD_PRIMARY,
         fontFamily: FONTS.FAMILY_DISPLAY,
-        fontStyle: "bold",
+        stroke: "#000000",
+        strokeThickness: 5,
       })
       .setOrigin(0.5);
 
-    const inputElement = this.add.dom(640, 350).createFromCache("nameform");
+    const inputElement = this.add
+      .dom(SCREEN.CENTER_X, panelY + 150)
+      .createFromCache("nameform");
 
     this.warningText = this.add
-      .text(SCREEN.CENTER_X, 400, "", {
-        fontSize: "16px",
-        color: "#ff4d4d",
+      .text(SCREEN.CENTER_X, panelY + 206, "", {
+        fontSize: "15px",
+        color: "#ff6b6b",
         fontStyle: "bold",
-        fontFamily: FONTS.FAMILY_DISPLAY,
+        fontFamily: FONTS.FAMILY_PRIMARY,
       })
       .setOrigin(0.5)
       .setAlpha(0); //"invisible"(transparent)
 
     const confirmBtn = new ToonButton(this, {
-      x: 640,
-      y: 480,
+      x: SCREEN.CENTER_X,
+      y: panelY + 266,
       text: text.confirm,
-      fontSize: "18px",
-      width: 280,
+      fontSize: "20px",
+      width: 270,
+      height: 54,
     });
 
     const backToMenuBtn = new ToonButton(this, {
-      x: 640,
-      y: 550,
+      x: SCREEN.CENTER_X,
+      y: panelY + 334,
       text: text.back_to_menu,
-      fontSize: "16px",
-      textColor: "#fff",
-      color: 0x1a1a1a,
-      hoverColor: 0x333333,
-      width: 280,
+      fontSize: "18px",
+      ...COMPONENTS.BUTTONS.SECONDARY,
+      width: 270,
+      height: 50,
     });
 
     backToMenuBtn.once("pointerdown", () => {

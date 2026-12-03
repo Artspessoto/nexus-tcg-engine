@@ -6,6 +6,7 @@ import type { CardData, CardLocation } from "../types/CardTypes";
 import type { GameSide } from "../types/GameTypes";
 import { LanguageManager } from "../managers/language/LanguageManager";
 import { TRANSLATIONS } from "../constants/Translations";
+import { drawToonPanel } from "../utils/PanelGraphics";
 
 interface CardDetailsData {
   cardData: CardData;
@@ -69,12 +70,16 @@ export class CardDetailsModal extends Phaser.GameObjects.Container {
       .setInteractive();
 
     const panel = this.scene.add.graphics();
-    panel.fillStyle(COLORS.PANEL_BG, 0.95);
-    panel.lineStyle(4, borderColor, 1);
-
-    //box
-    panel.fillRoundedRect(startX, startY, DETAIL.WIDTH, DETAIL.HEIGHT, 20);
-    panel.strokeRoundedRect(startX, startY, DETAIL.WIDTH, DETAIL.HEIGHT, 20);
+    drawToonPanel(panel, {
+      x: startX,
+      y: startY,
+      width: DETAIL.WIDTH,
+      height: DETAIL.HEIGHT,
+      radius: 20,
+      borderColor,
+      borderWidth: 3.5,
+      alpha: 0.96,
+    });
 
     const displayCard = new Card(
       scene,
@@ -106,7 +111,7 @@ export class CardDetailsModal extends Phaser.GameObjects.Container {
 
     const descText = this.scene.add.text(textStartX, badgeY + 35, description, {
       fontSize: "16px",
-      fontFamily: FONTS.FAMILY_DISPLAY,
+      fontFamily: FONTS.FAMILY_PRIMARY,
       color: "#DDDDDD",
       wordWrap: { width: textWidth },
       lineSpacing: 8,
@@ -187,7 +192,7 @@ export class CardDetailsModal extends Phaser.GameObjects.Container {
           fontSize: "13px",
           color: "#FFFFFF",
           fontStyle: "bold",
-          fontFamily: FONTS.FAMILY_DISPLAY,
+          fontFamily: FONTS.FAMILY_PRIMARY,
         })
         .setOrigin(0, 0.5);
 

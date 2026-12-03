@@ -2,6 +2,7 @@ import { LAYOUT_CONFIG } from "../constants/LayoutConfig";
 import { THEME_CONFIG } from "../constants/ThemeConfig";
 import { TRANSLATIONS } from "../constants/Translations";
 import { LanguageManager } from "../managers/language/LanguageManager";
+import { drawToonPanel } from "../utils/PanelGraphics";
 import type { CardData } from "../types/CardTypes";
 import { Card } from "./Card";
 
@@ -10,6 +11,7 @@ export interface CardGridPanelConfig {
   width: number;
   height: number;
   cols: number;
+  effectOnly?: boolean;
   onCardSelect?: (cardData: CardData, cardInstance?: Card) => void;
 }
 
@@ -49,9 +51,6 @@ export class CardGridPanel extends Phaser.GameObjects.Container {
     const { MODAL } = LAYOUT_CONFIG;
     const { COLORS, FONTS, DEPTHS } = THEME_CONFIG;
 
-    const border = COLORS.GOLD_GLOW;
-    const borderConvert = Phaser.Display.Color.HexStringToColor(border).color;
-
     //width of area where the cards will be place
     //take the total width of component and subtract the fixed on details panel
     const gridWidth = config.width - MODAL.LIST.DETAIL_WIDTH;
@@ -62,16 +61,23 @@ export class CardGridPanel extends Phaser.GameObjects.Container {
 
     const panel = this.scene.add.graphics();
 
-    //panel (background and border)
-    panel.fillStyle(COLORS.PANEL_BG, 1); //0.95
-    panel.lineStyle(4, borderConvert, 1);
+    drawToonPanel(panel, {
+      x: 0,
+      y: 0,
+      width: config.width,
+      height: config.height,
+      radius: 20,
+      borderColor: COLORS.GOLD_METAL,
+      borderWidth: 3.5,
+      alpha: 0.96,
+      showRivets: true,
+    });
 
-    //box
-    panel.fillRoundedRect(0, 0, config.width, config.height, 20);
-    panel.strokeRoundedRect(0, 0, config.width, config.height, 20);
-
-    //vertical line divisor between the zones
-    panel.lineBetween(gridWidth, 20, gridWidth, config.height - 20);
+    // Subtle metallic vertical divider between zones
+    panel.lineStyle(2, 0x000000, 0.5);
+    panel.lineBetween(gridWidth + 2, 24, gridWidth + 2, config.height - 24);
+    panel.lineStyle(2, COLORS.GOLD_METAL, 0.45);
+    panel.lineBetween(gridWidth, 24, gridWidth, config.height - 24);
 
     this.badgesContainer = this.scene.add.container(0, 0);
 
@@ -158,12 +164,18 @@ export class CardGridPanel extends Phaser.GameObjects.Container {
         .setOrigin(0.5);
 
       this.detailDescText = this.scene.add
-        .text(detailCenterX, textPaddingY + 60, description || "", {
-          ...FONTS.STYLES.MODAL_CONTENT,
-          fontSize: "14px",
-          fontFamily: FONTS.FAMILY_DISPLAY,
-          wordWrap: { width: MODAL.LIST.DETAIL_WIDTH - 40 },
-        })
+        .text(
+          detailCenterX,
+          textPaddingY + (config.effectOnly ? 52 : 60),
+          this.formatDescription(description),
+          {
+            ...FONTS.STYLES.MODAL_CONTENT,
+            fontSize: config.effectOnly ? "14px" : "15px",
+            fontFamily: FONTS.FAMILY_PRIMARY,
+            lineSpacing: 3,
+            wordWrap: { width: MODAL.LIST.DETAIL_WIDTH - 40 },
+          },
+        )
         .setOrigin(0.5, 0);
 
       this.add([this.cardDetailView, this.detailNameText, this.detailDescText]);
@@ -175,6 +187,15 @@ export class CardGridPanel extends Phaser.GameObjects.Container {
     }
   }
 
+  private formatDescription(rawDescription?: string): string {
+    if (!rawDescription) return "";
+    if (this.panelConfig.effectOnly && rawDescription.includes("\n\n")) {
+      const parts = rawDescription.split("\n\n");
+      return parts[1].trim();
+    }
+    return rawDescription;
+  }
+
   private updateDetailView(data: CardData) {
     const { name, description } = this.languageManager.getCardTranslation(
       data.id,
@@ -182,7 +203,7 @@ export class CardGridPanel extends Phaser.GameObjects.Container {
     this.cardDetailView.updateData(data);
 
     this.detailNameText.setText(name);
-    this.detailDescText.setText(description);
+    this.detailDescText.setText(this.formatDescription(description));
 
     this.renderTypeBadges(data);
   }
@@ -259,7 +280,7 @@ export class CardGridPanel extends Phaser.GameObjects.Container {
         fontSize: "12px",
         color: "#FFFFFF",
         fontStyle: "bold",
-        fontFamily: FONTS.FAMILY_DISPLAY,
+        fontFamily: FONTS.FAMILY_PRIMARY,
       });
       return { text, color: badge.color };
     });

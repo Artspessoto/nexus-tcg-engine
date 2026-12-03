@@ -4,6 +4,7 @@ import { LanguageManager } from "../managers/language/LanguageManager";
 import { TRANSLATIONS } from "../constants/Translations";
 import { LAYOUT_CONFIG } from "../constants/LayoutConfig";
 import { THEME_CONFIG } from "../constants/ThemeConfig";
+import { drawToonPanel } from "../utils/PanelGraphics";
 
 export class GuideScene extends Phaser.Scene {
   constructor() {
@@ -34,16 +35,15 @@ export class GuideScene extends Phaser.Scene {
     );
 
     const panel = this.add.graphics();
-    // panel.fillStyle(0x222222, 1);
-    // panel.lineStyle(4, 0xffcc00, 1);
-    // panel.fillRoundedRect(340, 110, 600, 500, 20);
-    // panel.strokeRoundedRect(340, 110, 600, 500, 20);
-    panel.fillStyle(COLORS.PANEL_BG_DARK, 1);
-    panel.lineStyle(4, COLORS.GOLD_DARK, 1);
-
-    //box
-    panel.fillRoundedRect(x, y, boxWidth, boxHeight, 20);
-    panel.strokeRoundedRect(x, y, boxWidth, boxHeight, 20);
+    drawToonPanel(panel, {
+      x,
+      y,
+      width: boxWidth,
+      height: boxHeight,
+      radius: 20,
+      borderColor: COLORS.GOLD_METAL,
+      borderWidth: 3.5,
+    });
 
     this.add
       .text(

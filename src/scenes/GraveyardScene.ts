@@ -67,6 +67,7 @@ export class GraveyardScene extends Phaser.Scene {
       width: MODAL.LIST.WIDTH,
       height: MODAL.LIST.HEIGHT,
       cols: MODAL.LIST.COLS,
+      effectOnly: true,
       onCardSelect: (_, cardInstance) => {
         if (cardInstance) {
           this.selectedCard = cardInstance;

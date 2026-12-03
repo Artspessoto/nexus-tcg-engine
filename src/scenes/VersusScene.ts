@@ -153,7 +153,7 @@ export class VersusScene extends Phaser.Scene {
 
     const textConfig = {
       fontFamily: FONTS.FAMILY_DISPLAY,
-      fontSize: "28px",
+      fontSize: "32px",
       color: "#ffffff",
       stroke: "#000000",
       strokeThickness: 5,
@@ -170,11 +170,11 @@ export class VersusScene extends Phaser.Scene {
     const vsText = this.add
       .text(SCREEN.CENTER_X, SCREEN.CENTER_Y, "VS", {
         fontFamily: FONTS.FAMILY_DISPLAY,
-        fontSize: "100px",
+        fontSize: "104px",
         color: "#ff8800",
         stroke: "#ffffff",
         strokeThickness: 16,
-        fontStyle: "bold italic",
+        fontStyle: "italic",
         padding: { x: 10, y: 5 },
       })
       .setOrigin(0.5)

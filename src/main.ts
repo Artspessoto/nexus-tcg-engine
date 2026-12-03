@@ -51,4 +51,25 @@ const config: Phaser.Types.Core.GameConfig = {
   ],
 };
 
-new Phaser.Game(config);
+async function startGame(): Promise<void> {
+  if ("fonts" in document) {
+    try {
+      await Promise.race([
+        Promise.all([
+          document.fonts.load('400 48px "Lilita One"'),
+          document.fonts.load('600 16px "Nunito"'),
+          document.fonts.load('700 18px "Nunito"'),
+          document.fonts.load('800 18px "Nunito"'),
+          document.fonts.ready,
+        ]),
+        new Promise((resolve) => setTimeout(resolve, 2000)),
+      ]);
+    } catch {
+      //fb
+    }
+  }
+
+  new Phaser.Game(config);
+}
+
+void startGame();

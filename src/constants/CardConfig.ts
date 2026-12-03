@@ -1,3 +1,5 @@
+import { THEME_CONFIG } from "./ThemeConfig";
+
 export const CARD_CONFIG = {
   WIDTH: 300, //180
   HEIGHT: 400, //250
@@ -21,7 +23,7 @@ export const CARD_CONFIG = {
       fontSize: "14.5px",
       fontStyle: "bold",
       color: "#4a3d28",
-      fontFamily: "Arial",
+      fontFamily: THEME_CONFIG.FONTS.FAMILY_PRIMARY,
     },
     DESC: {
       fontSize: "12px",
@@ -29,16 +31,15 @@ export const CARD_CONFIG = {
       color: "#4a3d28",
       wordWrap: { width: 200 },
       align: "center",
-      fontFamily: "Arial",
+      fontFamily: THEME_CONFIG.FONTS.FAMILY_PRIMARY,
       fontStyle: "bold",
     },
     STATS: {
-      fontSize: "20px",
-      fontStyle: "bold",
+      fontSize: "22px",
       color: "#ffffff",
       stroke: "#000000",
       strokeThickness: 3,
-      fontFamily: "Arial",
+      fontFamily: THEME_CONFIG.FONTS.FAMILY_DISPLAY,
     },
   },
 };

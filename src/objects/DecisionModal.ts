@@ -1,5 +1,6 @@
 import { LAYOUT_CONFIG } from "../constants/LayoutConfig";
 import { THEME_CONFIG } from "../constants/ThemeConfig";
+import { drawToonPanel } from "../utils/PanelGraphics";
 import { ToonButton } from "./ToonButton";
 
 interface ModalOptions {
@@ -41,24 +42,30 @@ export class DecisionModal extends Phaser.GameObjects.Container {
 
     //horizontal panel
     const panel = scene.add.graphics();
-    panel.fillStyle(0x121418, 1); //0x141414
-    panel.lineStyle(2.5, 0xddb63e, 1); //0xddb63e
-    panel.fillRoundedRect(-halfW, -halfH, bannerWidth, bannerHeight, 12);
-    panel.strokeRoundedRect(-halfW, -halfH, bannerWidth, bannerHeight, 12);
+    drawToonPanel(panel, {
+      x: -halfW,
+      y: -halfH,
+      width: bannerWidth,
+      height: bannerHeight,
+      radius: 14,
+      borderColor: COLORS.GOLD_METAL,
+      borderWidth: 3,
+      alpha: 0.98,
+    });
 
     const title = scene.add
       .text(0, -halfH + 24, options.title.toUpperCase(), {
-        fontSize: "16px",
+        fontSize: "20px",
         fontFamily: FONTS.FAMILY_DISPLAY,
-        fontStyle: "bold",
         color: "#ffd966",
       })
       .setOrigin(0.5);
 
     const msg = scene.add
       .text(0, -halfH + 50, options.message, {
-        fontSize: "16px",
-        fontFamily: FONTS.FAMILY_DISPLAY,
+        fontSize: "15px",
+        fontFamily: FONTS.FAMILY_PRIMARY,
+        fontStyle: "bold",
         color: "#e0e0e0",
         wordWrap: { width: bannerWidth - 60 },
         lineSpacing: 2,
@@ -77,10 +84,8 @@ export class DecisionModal extends Phaser.GameObjects.Container {
       y: buttonY,
       width: btnWidth,
       height: btnHeight,
-      fontSize: "15px",
-      textColor: "#ffffff",
-      color: 0x242424,
-      hoverColor: 0x3d3d3d,
+      fontSize: "16px",
+      ...COMPONENTS.BUTTONS.SECONDARY,
     });
 
     const btnConfirm = new ToonButton(scene, {
@@ -89,10 +94,7 @@ export class DecisionModal extends Phaser.GameObjects.Container {
       y: buttonY,
       width: btnWidth,
       height: btnHeight,
-      fontSize: "15px",
-      textColor: COMPONENTS.BUTTONS.PRIMARY?.textColor || "#000000",
-      color: COMPONENTS.BUTTONS.PRIMARY?.color || 0xffcc00,
-      hoverColor: COMPONENTS.BUTTONS.PRIMARY?.hoverColor || 0xffe066,
+      fontSize: "16px",
     });
 
     //minimize tab
@@ -120,7 +122,7 @@ export class DecisionModal extends Phaser.GameObjects.Container {
     this.toggleIcon = scene.add
       .text(tabX + tabWidth / 2, tabY + tabHeight / 2, "▼", {
         fontSize: "12px",
-        fontFamily: FONTS.FAMILY_DISPLAY,
+        fontFamily: FONTS.FAMILY_PRIMARY,
         color: "#ffd966",
         fontStyle: "bold",
       })

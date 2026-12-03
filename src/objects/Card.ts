@@ -219,7 +219,7 @@ export class Card extends Phaser.GameObjects.Container {
         fontSize: "13px",
         color: "#3a2d1d",
         fontStyle: "bold",
-        fontFamily: "Arial",
+        fontFamily: THEME_CONFIG.FONTS.FAMILY_PRIMARY,
         align: "center",
         lineSpacing: 2,
         wordWrap: { width: 185 },
@@ -484,7 +484,7 @@ export class Card extends Phaser.GameObjects.Container {
 
     this.fieldDefText = this.scene.add
       .text(85, 0, `DEF ${data.def || 0}`, {
-        fontFamily: "Arial Black",
+        fontFamily: FONTS.FAMILY_DISPLAY,
         fontSize: "38px",
         color: this.isDefMode ? GOLD_GLOW : "#EAEAEA",
         stroke: "#000000",

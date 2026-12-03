@@ -1,3 +1,6 @@
+const FONT_PRIMARY = '"Nunito", "Arial", sans-serif';
+const FONT_DISPLAY = '"Lilita One", "Arial Black", sans-serif';
+
 export const THEME_CONFIG = {
   COLORS: {
     GOLD_PRIMARY: "#ffcc00", // titles and main buttons
@@ -6,8 +9,8 @@ export const THEME_CONFIG = {
     GOLD_DARK: 0x996600, // panel border (guide/details)
     GOLD_UI_STROKE: "#4D2600", //mana counter stroke
 
-    UI_BG_TOP: 0x2c303a,
-    UI_BG_BOTTOM: 0x0f1115,
+    UI_BG_TOP: 0x241f1b,
+    UI_BG_BOTTOM: 0x14110f,
 
     //states
     NOTICE_PHASE: 0xffcc00,
@@ -16,10 +19,10 @@ export const THEME_CONFIG = {
     NOTICE_NEUTRAL: 0xbdc3c7,
 
     //background and panels
-    PANEL_BG: 0x1a1a20,
-    PANEL_BG_DARK: 0x0a0a0a,
+    PANEL_BG: 0x161210,
+    PANEL_BG_DARK: 0x0f0c0a,
     OVERLAY_BLACK: 0x000000,
-    STONE_DARK: 0x262626,
+    STONE_DARK: 0x241f1b,
 
     //card types
     TYPE_MONSTER: "#ddaa55",
@@ -32,54 +35,56 @@ export const THEME_CONFIG = {
     LP_HEAL: "#4dff4d",
   },
   FONTS: {
-    FAMILY_PRIMARY: "Arial",
-    FAMILY_DISPLAY: "Arial Black",
+    FAMILY_PRIMARY: FONT_PRIMARY,
+    FAMILY_DISPLAY: FONT_DISPLAY,
 
     STYLES: {
       MAIN_TITLE: {
         fontSize: "80px",
+        fontFamily: FONT_DISPLAY,
         color: "#ffcc00",
-        fontStyle: "bold",
         stroke: "#000",
         strokeThickness: 8,
         shadow: { offsetX: 5, offsetY: 5, color: "#000", blur: 2, fill: true },
       },
       MENU_SUBTITLE: {
         fontSize: "22px",
+        fontFamily: FONT_PRIMARY,
         color: "#ffffff",
         fontStyle: "bold",
       },
       MODAL_TITLE: {
-        fontSize: "32px",
+        fontSize: "34px",
+        fontFamily: FONT_DISPLAY,
         color: "#ffcc00",
-        fontStyle: "bold",
         letterSpacing: 2,
       },
       MODAL_CONTENT: {
-        fontSize: "22px",
+        fontSize: "20px",
+        fontFamily: FONT_PRIMARY,
         color: "#fff",
         align: "center",
       },
       CARD_NAME: {
-        fontSize: "20px",
-        fontFamily: "Arial Black",
+        fontSize: "24px",
+        fontFamily: FONT_DISPLAY,
         color: "#FFFFFF",
         stroke: "#000000",
         strokeThickness: 4,
       },
       MANA_DISPLAY: {
-        fontSize: "32px",
-        fontFamily: "Arial Black",
+        fontSize: "34px",
+        fontFamily: FONT_DISPLAY,
         color: "#FFD966",
         stroke: "#4D2600",
         strokeThickness: 5,
         align: "center",
       },
       BANNER_TEXT: {
-        fontSize: "25px",
+        fontSize: "28px",
         color: "#FFFFFF",
-        fontStyle: "bold italic",
-        fontFamily: "Arial Black",
+        fontStyle: "italic",
+        fontFamily: FONT_DISPLAY,
         stroke: "#000000",
         strokeThickness: 6,
       },
@@ -127,22 +132,38 @@ export const THEME_CONFIG = {
     },
     BUTTONS: {
       PRIMARY: {
-        color: 0x302b1f,
-        textColor: "#FFD966",
-        borderColor: 0xeee5ae,
-        hoverColor: 0x4d4533,
+        color: 0x1a1714,
+        textColor: "#f2ead8",
+        borderColor: 0xb39652,
+        hoverColor: 0x2b251e,
       },
       SECONDARY: {
-        color: 0x1a1a1a,
-        textColor: "#ffffff",
-        hoverColor: 0x333333,
+        color: 0x151210,
+        textColor: "#f2ede4",
+        borderColor: 0x8c7748,
+        hoverColor: 0x241f1b,
       },
       PHASE: {
-        color: 0x242424,
+        color: 0x171412,
+        hoverColor: 0x26211d,
+        borderColor: 0xcfb35d,
+        textColor: "#ffffff",
+      },
+      PHASE_BATTLE: {
+        color: 0x1e1914,
+        hoverColor: 0x2e261d,
+        borderColor: 0xffd966,
+        textColor: "#FFD966",
+      },
+      PHASE_END: {
+        color: 0x171412,
+        hoverColor: 0x26211d,
+        borderColor: 0xcfb35d,
+        textColor: "#ffffff",
       },
       RESUME: {
-        color: 0x333333,
-        hoverColor: 0x555555,
+        color: 0x1e1a17,
+        hoverColor: 0x2e2823,
       },
     },
     UI: {

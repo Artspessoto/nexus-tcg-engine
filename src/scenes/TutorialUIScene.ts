@@ -9,6 +9,7 @@ import {
 } from "../events/TutorialEvents";
 import { LanguageManager } from "../managers/language/LanguageManager";
 import { ToonButton } from "../objects/ToonButton";
+import { drawToonPanel } from "../utils/PanelGraphics";
 import type { TutorialTranslations } from "../types/GameTypes";
 import type { LayoutTargetCategory } from "../types/TutorialType";
 
@@ -149,8 +150,9 @@ export class TutorialUIScene extends Phaser.Scene {
     this.panelGraphics = this.add.graphics();
 
     this.dialogText = this.add.text(0, 0, "", {
-      fontFamily: FONTS.FAMILY_DISPLAY,
+      fontFamily: FONTS.FAMILY_PRIMARY,
       fontSize: "24px",
+      fontStyle: "bold",
     });
 
     //advance btn (relative to container)
@@ -170,15 +172,13 @@ export class TutorialUIScene extends Phaser.Scene {
       text: this.translationText.skip_btn,
       width: 150,
       height: 45,
-      fontSize: "14px",
-      textColor: "#fff",
-      color: 0x1a1a1a,
-      hoverColor: 0x333333,
+      fontSize: "15px",
+      ...THEME_CONFIG.COMPONENTS.BUTTONS.SECONDARY,
     }).on("pointerdown", () => this.executeSkip());
 
     this.tooltipHintText = this.add
       .text(0, 0, "➔", {
-        fontFamily: FONTS.FAMILY_DISPLAY,
+        fontFamily: FONTS.FAMILY_PRIMARY,
         fontSize: "20px",
         color: THEME_CONFIG.COLORS.GOLD_GLOW,
       })
@@ -372,15 +372,17 @@ export class TutorialUIScene extends Phaser.Scene {
     //need clear to solve button bug
     this.panelGraphics.clear();
 
-    this.panelGraphics.fillStyle(COLORS.PANEL_BG, 1);
-    this.panelGraphics.lineStyle(
-      4,
-      Phaser.Display.Color.HexStringToColor(COLORS.GOLD_GLOW).color,
-      1,
-    );
-
-    this.panelGraphics.fillRoundedRect(0, 0, width, height, 16);
-    this.panelGraphics.strokeRoundedRect(0, 0, width, height, 16);
+    drawToonPanel(this.panelGraphics, {
+      x: 0,
+      y: 0,
+      width,
+      height,
+      radius: 16,
+      borderColor: COLORS.GOLD_METAL,
+      borderWidth: 3.5,
+      alpha: 0.96,
+      showRivets: width >= 300,
+    });
   }
 
   private advanceStep(): void {

@@ -8,6 +8,7 @@ import type { IGameState } from "../interfaces/IGameState";
 import { LanguageManager } from "../managers/language/LanguageManager";
 import { CardGridPanel } from "../objects/CardGridPanel";
 import { ToonButton } from "../objects/ToonButton";
+import { drawToonPanel } from "../utils/PanelGraphics";
 import type { CardData } from "../types/CardTypes";
 import type { DeckPreviewTranslations, Difficulty } from "../types/GameTypes";
 
@@ -130,37 +131,47 @@ export class DeckPreviewScene extends Phaser.Scene {
     );
 
     const counterBg = this.add.graphics();
-    counterBg.fillStyle(COLORS.PANEL_BG_DARK, 0.85);
-    counterBg.fillRoundedRect(startX, 12, 130, 40, 8);
-    counterBg.lineStyle(2, 0x333333, 0.8);
-    counterBg.strokeRoundedRect(startX, 12, 130, 40, 8);
+    drawToonPanel(counterBg, {
+      x: startX,
+      y: 12,
+      width: 136,
+      height: 40,
+      radius: 10,
+      borderColor: COLORS.GOLD_METAL,
+      borderWidth: 2,
+      alpha: 0.92,
+      showRivets: false,
+    });
     counterBg.setDepth(DEPTHS.UI_BASE);
 
     this.add
       .text(SCREEN.CENTER_X, 25, title, {
         fontFamily: FONTS.FAMILY_DISPLAY,
-        fontSize: "32px",
+        fontSize: "34px",
         color: COLORS.GOLD_GLOW,
+        stroke: "#000000",
+        strokeThickness: 4,
       })
       .setOrigin(0.5);
 
     this.add
       .text(SCREEN.CENTER_X, 60, subtitle.replace("{name}", this.playerName), {
-        fontFamily: FONTS.FAMILY_DISPLAY,
+        fontFamily: FONTS.FAMILY_PRIMARY,
         fontSize: "16px",
+        fontStyle: "bold",
         color: "#CCCCCC",
-        // fontStyle: "italic",
       })
       .setOrigin(0.5);
 
     this.add
       .text(
-        startX + 65,
+        startX + 68,
         32,
         `${this.gameState.getDeckCount("PLAYER")} ${cards.toUpperCase()}`,
         {
-          fontFamily: FONTS.FAMILY_DISPLAY,
+          fontFamily: FONTS.FAMILY_PRIMARY,
           fontSize: "14px",
+          fontStyle: "bold",
           color: "#EAEAEA",
         },
       )
@@ -184,18 +195,20 @@ export class DeckPreviewScene extends Phaser.Scene {
     const buttonsY = startY + panelHeight + 45;
 
     const readyBtn = new ToonButton(this, {
-      x: SCREEN.CENTER_X + 150,
+      x: SCREEN.CENTER_X + 125,
       y: buttonsY,
       text: start_duel,
       width: 220,
+      height: 54,
     });
 
     const backBtn = new ToonButton(this, {
-      x: SCREEN.CENTER_X - 100,
+      x: SCREEN.CENTER_X - 125,
       y: buttonsY,
       ...COMPONENTS.BUTTONS.SECONDARY,
       text: back,
       width: 220,
+      height: 54,
     });
 
     readyBtn.once("pointerdown", () => {
@@ -279,10 +292,17 @@ export class DeckPreviewScene extends Phaser.Scene {
 
     //dropdown background
     const menuBg = this.add.graphics();
-    menuBg.fillStyle(COLORS.PANEL_BG_DARK, 0.95);
-
-    //background
-    menuBg.fillRoundedRect(-90, 0, 180, 300, 6);
+    drawToonPanel(menuBg, {
+      x: -94,
+      y: 0,
+      width: 188,
+      height: 332,
+      radius: 12,
+      borderColor: COLORS.GOLD_METAL,
+      borderWidth: 2.5,
+      alpha: 0.96,
+      showRivets: false,
+    });
     dropDownMenu.add(menuBg);
 
     const filterOptions: FilterConfig[] = [
