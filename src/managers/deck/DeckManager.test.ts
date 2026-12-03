@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { LAYOUT_CONFIG } from "../../constants/LayoutConfig";
 import { THEME_CONFIG } from "../../constants/ThemeConfig";
 import { DeckManager } from "./DeckManager";
-import { createMockBattleContext, createMockCard } from "../../utils/Mocks";
+import { createMockBattleContext, createMockCard } from "../../test/Mocks";
 import type { IBattleContext } from "../../interfaces/IBattleContext";
 import { EventBus } from "../../events/EventBus";
 import { GameEvent } from "../../events/GameEvents";

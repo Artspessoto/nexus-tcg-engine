@@ -9,11 +9,23 @@ export enum LogType {
 export type LogModule = "AI" | "COMBAT" | "EFFECT" | "SYSTEM" | "EVENT";
 
 export class Logger {
-  private static readonly validEnv =
-    process.env.NODE_ENV == "development" || process.env.NODE_ENV == "test";
-  private static type: LogType = Logger.validEnv
+  private static readonly isDevEnv =
+    import.meta.env?.MODE === "development";
+  private static type: LogType = Logger.isDevEnv
     ? LogType.DEBUG
     : LogType.ERROR;
+
+  public static setLevel(level: LogType): void {
+    this.type = level;
+  }
+
+  public static getLevel(): LogType {
+    return this.type;
+  }
+
+  public static resetLevel(): void {
+    this.type = Logger.isDevEnv ? LogType.DEBUG : LogType.ERROR;
+  }
 
   private static colors: Record<LogModule, string> = {
     AI: "#a29bfe",

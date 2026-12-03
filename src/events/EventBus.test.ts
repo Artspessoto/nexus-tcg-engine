@@ -13,7 +13,7 @@ describe("TypedEventBus", () => {
     vi.unstubAllEnvs();
   });
 
-  it("deve registrar um ouvinte e emitir um evento com o payload correto", () => {
+  it("should register a listener and emit an event with the correct payload", () => {
     const callback = vi.fn();
     const payload = { newPhase: "BATTLE", activePlayer: "PLAYER" } as const;
 
@@ -25,7 +25,7 @@ describe("TypedEventBus", () => {
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
-  it("deve suportar múltiplos ouvintes para o mesmo evento", () => {
+  it("should support multiple listeners for the same event", () => {
     const cb1 = vi.fn();
     const cb2 = vi.fn();
     const payload = { card: {} as unknown as Card, side: "PLAYER" } as const;
@@ -39,7 +39,7 @@ describe("TypedEventBus", () => {
     expect(cb2).toHaveBeenCalledWith(payload);
   });
 
-  it("deve remover ouvintes corretamente", () => {
+  it("should remove listeners properly", () => {
     const callback = vi.fn();
 
     EventBus.on(GameEvent.FIELD_STATS_RESET, callback);
