@@ -583,19 +583,21 @@ export class EffectManager implements IEffectManager {
       return;
     }
 
-    const resolve = this.targetResolution[this.pendingEffect.type];
+    const pendingEffect = this.pendingEffect;
+    const pendingSource = this.pendingSource;
+    const resolve = this.targetResolution[pendingEffect.type];
     if (resolve) {
       target.startTargetHighlight();
 
       await this.delay(400);
 
-      resolve(target, this.pendingSource, this.pendingEffect);
+      await resolve(target, pendingSource, pendingEffect);
 
       target.stopTargetHighlight();
 
-      if (this.pendingEffect.type !== "REVIVE") {
+      if (pendingEffect.type !== "REVIVE") {
         EventBus.emit(GameEvent.EFFECT_RESOLVED, {
-          source: this.pendingSource,
+          source: pendingSource,
           target,
         });
 

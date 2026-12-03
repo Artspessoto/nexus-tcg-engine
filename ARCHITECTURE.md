@@ -2,34 +2,38 @@
 
 ## 1. Overview
 
-The project's goes beyond being a card roguelike game. The main goal is to implement a decoupled system focused on scalability, maintainability, and a clear separation of responsibilities through modularity.
+This project goes beyond being a tactical card game. Its primary goal is to implement a **layered, modular architecture** focused on maintainability, testability, and clear separation of responsibilities across state management, combat orchestration, presentation, and AI decision-making.
 
 ## System Architecture Map
 
 ```mermaid
 graph TD
-    subgraph Engine["Engine (Phaser 3)"]
+    subgraph Engine["Engine & Scenes (Phaser 3)"]
         MS[MenuScene]
-        GS[GuideScene]
+        TS[Tutorial Scenes]
         BS[BattleScene]
+        OS["Setup & Overlay Scenes (Name, DeckPreview, Versus, Pause, Graveyard)"]
     end
 
-    subgraph Core["Battle Context (State & Managers)"]
-        BS -->|Owns| GM[GameState]
-        BS -->|Owns| EM[EffectManager]
-        BS -->|Owns| CM[CombatManager]
+    subgraph Core["Battle Context (IBattleContext — State & Managers)"]
+        BS -->|Owns| GS[GameState]
+        BS -->|Owns| PM[PhaseManager]
+        BS -->|Owns| DM[DeckManager]
         BS -->|Owns| HM[HandManager]
         BS -->|Owns| FM[FieldManager]
         BS -->|Owns| IM[InputManager]
+        BS -->|Owns| CM[CombatManager]
+        BS -->|Owns| EM[EffectManager]
         BS -->|Owns| UI[UIManager]
+        BS -->|Owns| BL[BattleLogManager]
         BS -->|Owns| AM[AIManager]
     end
 
     subgraph AI_Architecture["Brain (Modular AI)"]
-        AM --> STR[BaseStrategy]
-        STR -->|Refines| SNAP[FieldSnapshot]
-        STR --> EVAL[BaseEvaluator]
-        
+        AM --> STR["BaseStrategy (Easy / Medium)"]
+        STR -->|Builds| SNAP[FieldSnapshot]
+        STR --> EVAL["BaseEvaluator (Easy / Medium)"]
+
         subgraph Scorers["Domain Scorers (Math)"]
             EVAL --> ACT[ActionScorer]
             EVAL --> RES[ResourceScorer]
@@ -37,82 +41,116 @@ graph TD
         end
     end
 
-    subgraph Utils["Analyzers (Statics)"]
-        AN[Field & Effect Analyzers]
+    subgraph Utils["Static Analyzers"]
+        AN["FieldAnalyzer & EffectAnalyzer"]
     end
 
-    %% Input and Events flow
-    Player((Player)) -->|Clicks| IM
-    IM -->|Calls| BS
-    
-    %% Analyzers are used by AI and UI
+    subgraph Global["Cross-Cutting (Pure TypeScript)"]
+        EB{"TypedEventBus"}
+        LM[LanguageManager]
+    end
+
+    %% Input and AI orchestration
+    Player((Player)) -->|Interacts| IM
+    IM -->|Delegates| BS
+    BS -->|Triggers turn| AM
+    CM -->|Requests combat response| AM
+
+    %% Analyzers used exclusively by AI layers
     STR -.-> AN
     EVAL -.-> AN
-    UI -.-> AN
+    ACT -.-> AN
+    RES -.-> AN
+    COM -.-> AN
 
-    subgraph Global["Cross-Cutting (Events)"]
-        EB{EventBus}
-    end
-
-    GM -.->|Emits| EB
+    %% EventBus emissions
+    BS -.->|Emits| EB
     HM -.->|Emits| EB
+    FM -.->|Emits| EB
     CM -.->|Emits| EB
     EM -.->|Emits| EB
+    UI -.->|Emits| EB
 
-    EB -.->|Triggers| UI
-    EB -.->|Triggers| AM
+    %% EventBus subscriptions
+    EB -.->|Notifies| BS
+    EB -.->|Notifies| UI
+    EB -.->|Notifies| PM
+    EB -.->|Notifies| DM
+    EB -.->|Notifies| HM
+    EB -.->|Notifies| FM
+    EB -.->|Notifies| CM
+    EB -.->|Notifies| EM
+    EB -.->|Notifies| BL
 ```
+
+---
 
 ## 2. Layered Division
 
-### Core Domain (Application State and Business Rules)
+### Core Domain (`GameState`)
 
-It's represented by the `GameState`, the project's main source.
+Represented by `GameState` (`src/domain/GameState.ts`), the single source of truth for core match state.
 
-- **Responsibility:** Manage the core game states (life points, mana, turn count, and the active player).
-- This layer wasn't designed to be tied to the framework (interface). If the graphics engine changes, the logic remains valid.
+- **Responsibility:** Manage life points (LP), mana, turn count, active player, current phase, and player/opponent decks.
+- **Framework Independence:** `GameState` is written in pure TypeScript with zero Phaser imports and does not depend on UI or rendering state.
 
-### Managers (Orchestrators)
+### Managers (Application / Orchestration Layer)
 
-The Managers act as a service/use case layer. They're responsible for translating the player's or AI's will/intention into state changes and visual responses.
+Managers act as the application/service layer (`src/managers/`), implementing interface contracts (`I*Manager`, `IBattleContext`) to translate player or AI intentions into state updates, rule validations, and visual transitions.
 
 **Example flow (playing a card):**
 
-- The `HandManager` validates the card's existence.
-- The `InputManager` captures and handles the user's interaction with the object (enabling interactions and drag events).
-- The `FieldManager` handles the positioning of the object in the battle zone (monster and support zones).
+- `InputManager` captures drag-and-drop and click interactions.
+- `FieldManager` validates slot availability and handles placement rules in monster or support zones.
+- `HandManager` manages hand limits, card removal, and hand layout updates.
+- `BattleScene` coordinates mana deduction (`GameState`) and triggers card effects (`EffectManager`) or combat (`CombatManager`).
 
-### **Scenes (Visual Presentation)**
+### Scenes & Presentation Components (`Scenes`, `Objects`, `View`)
 
-The scenes are the **Phaser** life cycle (the graphics engine/framework). The primary responsibility of each scene is managing the loading of assets (icons, background, frame) via preload, camera rendering, backgrounds, and the transition between each UI state (button click, card click, menus, battle).
+- **Scenes (`src/scenes/`):** Manage the Phaser 3 lifecycle (`preload`, `create`, scene transitions), camera/overlay layers, and scene-level coordination (`MenuScene`, `BattleScene`, `TutorialBoardScene`, `TutorialUIScene`, `DeckPreviewScene`, `GraveyardScene`, `PauseScene`, `VersusScene`, `NameScene`).
+- **UI Components (`src/objects/`, `src/view/`):** Components like `ToonButton`, `DecisionModal`, `CardDetailsModal`, and `PlayerStatsView` live in the presentation layer and extend Phaser containers to handle rendering and animations without owning game rules.
+- **Architectural Trade-Off (`Card`):** Currently, `Card` (`src/objects/Card.ts`) combines card runtime state (stats, owner, position flags) with `Phaser.GameObjects.Container` for pragmatic iteration speed. Separating pure card state (`CardModel`) from its visual wrapper (`CardView`) is a planned evolutionary refactor to further isolate the rules engine and AI from Phaser types.
 
-### **Components (Objects)**
+### Cross-Cutting Infrastructure (`TypedEventBus` & `LanguageManager`)
 
-Classes such as `Card` and `ToonButton` are visual components that are already "autonomous" in their rendering and animations, but they don't make decisions about the game. They respond to user actions/commands sent from the Managers.
+- **TypedEventBus (`src/events/EventBus.ts`):** A pure TypeScript generic event bus (`Map`/`Set` backed by `GameEventMap`) with zero dependency on Phaser. It provides compile-time payload safety for `on`, `once`, `off`, `emit`, and `removeAllListeners` across scenes and managers.
+- **LanguageManager (`src/managers/language/LanguageManager.ts`):** Singleton managing runtime `EN` / `PT-BR` localization.
 
-### **EventBus (Communication)**
+**Example flow (combat LP resolution):**
 
-The EventBus was chosen as the communication tool within the project to act as a central mediator, with the idea that each Manager communicates through this emission (`emit`) and subscription (`on`) without necessarily knowing each other.
+1. `CombatManager` resolves an attack and emits `GameEvent.BATTLE_RESOLVED` on `EventBus`.
+2. `BattleScene` listens to `BATTLE_RESOLVED`, updates LP in `GameState`, and delegates the animated HUD update to `UIManager`.
+3. Independently, `HandManager` restores hand visibility and `BattleLogManager` records the battle event — without `CombatManager` knowing about any of those consumers.
 
-**Example flow (player life change):** When the player's hit points change due to an attack, the `CombatManager` emits a `BATTLE_RESOLVED` event that the UIManager will process and update the player's hit points.
+---
 
 ## 3. AI and Heuristics
 
 The project's AI architecture was designed to simulate an opponent with tactical knowledge adapted to the level chosen in the main menu. When in doubt, two thoughts occurred to me: how to assign values to each move and how to measure it by its own defined level? To solve the challenge of how to "measure the best move" a Value Heuristic system and the Strategy Pattern were implemented.
 
-### **Evaluation and Decision**
+In practice, `AIManager` (`src/managers/ai/`) is triggered directly by `BattleScene` on opponent turns (`executeTurn`) and by `CombatManager` during trap/effect response windows (`getCombatResponse`), delegating decisions through a 4-layer pipeline:
 
-The idea is that the AI has 2 main criteria to define its actions:
+### Decision Pipeline
 
-- **Analyzers (`FieldAnalyzer`, `EffectAnalyzer`):** They act as analysts for the NPC, translating what is happening in the game into data format so that the Strategy can use it for decision-making. Example: monster numerical advantage, strongest opponent monster, urgency to recover hit points.
-- **Strategies (`EasyStrategy`, `MediumStrategy`, `HardStrategy`):** This is the NPC's brain, where it will analyze the data passed by the Analyzers and decide the value and action based on the difficulty.
+1. **Analyzers (`FieldAnalyzer`, `EffectAnalyzer`):** Stateless utilities that inspect the board, hands, and graveyards to compute tactical metrics (stat efficiency, invincible threats, heal/mana/draw urgency, lethal burn checks, and post-trade advantage).
+2. **Strategies (`BaseStrategy`, `EasyStrategy`, `MediumStrategy`):** Build a `FieldSnapshot`, enumerate all legal `Move` candidates for the current phase (`MAIN` or `BATTLE`), delegate scoring to their evaluator, and execute the highest-scoring move above the pass threshold.
+3. **Evaluators (`BaseEvaluator`, `EasyEvaluator`, `MediumEvaluator`):** Coordinate move evaluation according to the difficulty profile, combining resource efficiency, board synergies, and combat risk.
+4. **Scorers (`ActionScorer`, `CombatScorer`, `ResourceScorer` + Easy variants):** Pure scoring modules that assign numeric weights to specific effect categories (destroy, bounce, revive, ATK/DEF shifts, position changes, burn, heal, draw, and mana gain).
 
-### **Value Heuristics**
+### Value Heuristics Examples
 
-Every possible executable move (attack, move card to the field, activate effect) has a score assigned based on the current state of the field.
+- **Stat efficiency:** Monsters in hand are evaluated not only by raw ATK, but by cost efficiency: `(ATK + DEF) / (Mana cost + 1)`.
+- **Post-combat board advantage:** Before committing to an equal trade, `FieldAnalyzer.continueWithAdvantageAfterCombatTrade` checks whether the AI preserves board parity or falls into disadvantage afterward.
+- **Lethal & reactive priority:** A `BURN` effect receives `LETHAL_BURN` (`9999`) when `EffectAnalyzer.analyzeBurnImpact` detects lethal damage; reactive traps (`DESTROY`, `BOUNCE`, `NERF_ATK`) score high only when the incoming attack actually threatens the defender or lethal LP.
 
-Examples:
+---
 
-- **Efficiency calculation:** The monster is not only viewed by its ATK value, but rather by its efficiency from: (ATK + DEF) / Mana cost.
-- **Validation of whether the AI remains at an advantage after a combat:** It evaluates the monsters on each side of the field and defines if it remains at an advantage after the combat (based on the number of monsters on each side of the field).
-- **Effect priority:** A Burn effect (which deals direct damage) receives a massive score if the EffectAnalyzer detects that the damage will be lethal, ensuring that it prioritizes finishing the duel.
+## 4. Applied Design Patterns
+
+| Pattern | Where Applied | Purpose |
+| :--- | :--- | :--- |
+| **Strategy** | `AIManager` → `EasyStrategy` / `MediumStrategy` | Swap AI decision logic cleanly by difficulty level. |
+| **Template Method** | `BaseStrategy` / `BaseEvaluator` | Share phase loops, move execution, and snapshot generation while customizing scoring per difficulty. |
+| **Observer (Event Bus)** | `TypedEventBus` (`GameEventMap`) | Type-safe pub/sub decoupling between combat, field, hand, phase, log, and UI layers. |
+| **Singleton** | `LanguageManager`, `EventBus` | Single shared access point for runtime i18n state and global event bus. |
+| **Dependency Inversion** | `IBattleContext`, `IGameState`, `I*Manager` | Program against interfaces so managers can be unit-tested in isolation with mocks. |
