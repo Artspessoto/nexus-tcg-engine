@@ -116,7 +116,7 @@ export class NameScene extends Phaser.Scene {
       this.callNextScene(text, inputElement);
     });
 
-    confirmBtn.once("pointerdown", () => {
+    confirmBtn.on("pointerdown", () => {
       this.callNextScene(text, inputElement);
     });
   }

@@ -12,6 +12,14 @@
 
 **Toon Castle** (powered by `nexus-tcg-engine`) is a turn-based tactical card game engineered to explore structured state orchestration, typed event-driven communication, and non-trivial game AI in the browser — running completely client-side on Phaser 3 and TypeScript.
 
+## Preview
+
+| Main Menu | Deck Preparation |
+| :---: | :---: |
+| ![Toon Castle Main Menu](https://github.com/user-attachments/assets/5abb9682-e7b0-4be7-82be-5d3a8f0474f1) | ![Deck Preparation and Card Details](https://github.com/user-attachments/assets/0ed9349f-aba7-48d8-8031-d57f936990df) |
+| **Versus Intro** | **Battle Arena** |
+| ![Versus Intro Screen](https://github.com/user-attachments/assets/fd270ce9-2350-49ce-b94b-7119eb00eafe) | ![Toon Castle Battle Arena](https://github.com/user-attachments/assets/f905b697-5ec2-471f-a5eb-0f769bd04cff) |
+
 ## Engineering Highlights
 
 - **Weighted Heuristic AI ([`src/managers/ai/`](./src/managers/ai/)):** Modular decision pipeline using **Strategy**, **Evaluator**, **Scorer**, and **Analyzer** layers operating over `FieldSnapshot` views to evaluate board advantage, lethal threats, mana efficiency, and combat responses across `EASY` and `MEDIUM` difficulty profiles.
@@ -109,7 +117,7 @@ npm run dev
 - [x] Interactive tutorial and `EN` / `PT-BR` localization
 - [x] Automated CI quality gate, GitHub Releases, and Vercel deployment
 - [x] Framework-independent `TypedEventBus` and unit test coverage across core managers, AI (`Analyzers`, `Scorers`), and `EffectManager`
-- [ ] Complete remaining card illustrations & add gameplay preview media
+- [ ] Complete remaining card illustrations
 - [ ] Finish battle log history UI (`BattleLogManager`)
 - [ ] Expand unit tests to AI `Evaluators` and `Strategies`
 - [ ] Decouple `Card` runtime state (`CardModel`) from Phaser rendering (`CardView`)

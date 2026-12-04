@@ -164,7 +164,7 @@ export class VersusScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const npcText = this.add
-      .text(SCREEN.WIDTH + SCREEN.WIDTH / 4, textY, "NPC 1", textConfig)
+      .text(SCREEN.WIDTH + SCREEN.WIDTH / 4, textY, "NPC", textConfig)
       .setOrigin(0.5);
 
     const vsText = this.add

@@ -306,14 +306,14 @@ export class ToonButton extends Phaser.GameObjects.Container {
     }
   }
 
-  public setDisabledState(text: string, color: number = 0x141210): void {
+  public setDisabledState(text: string, color: number = 0x211c18): void {
     this.disableInteractive();
     this.isHovered = false;
     this.isPressed = false;
     this.applyPressOffset(false);
     this.config.color = color;
-    this.config.borderColor = 0x4d463c;
-    this.config.alpha = 0.72;
+    this.config.borderColor = 0x595044;
+    this.config.alpha = 0.78;
     this.label.setColor("#aaaaaa");
     if (this.headerLabel) this.headerLabel.setColor("#aaaaaa");
     this.setText(text.toUpperCase());
