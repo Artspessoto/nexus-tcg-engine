@@ -67,6 +67,10 @@ export class GameState implements IGameState {
     else this.opponentMana += amount;
   }
 
+  public setActivePlayer(side: GameSide): void {
+    this._activePlayer = side;
+  }
+
   public setHP(side: GameSide, amount: number) {
     if (side === "PLAYER") this.playerHP = amount;
     else this.opponentHP = amount;

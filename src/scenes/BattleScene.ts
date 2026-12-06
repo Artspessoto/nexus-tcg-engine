@@ -1,6 +1,7 @@
 import { TRANSLATIONS } from "../constants/Translations";
 import { GameState } from "../domain/GameState";
 import { Card } from "../objects/Card";
+import { CoinFlipModal } from "../objects/CoinFlipModal";
 import { ToonButton } from "../objects/ToonButton";
 import type {
   BattleTranslations,
@@ -203,7 +204,17 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
 
     this.setupEventListeners();
 
-    this.startInitialDraw();
+    this.startCoinFlip();
+  }
+
+  private startCoinFlip(): void {
+    this.pauseButton.setVisible(false);
+
+    new CoinFlipModal(this, this.translationText.coin_flip, (winnerSide) => {
+      this.pauseButton.setVisible(true);
+      this.gameState.setActivePlayer(winnerSide);
+      this.startInitialDraw();
+    });
   }
 
   public get currentPhase(): GamePhase {
@@ -304,7 +315,13 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
       });
       delay += 200;
     }
-    this.time.delayedCall(delay, () => this.setPhase("MAIN"));
+    this.time.delayedCall(delay, () => {
+      if(this.gameState.activePlayer === "PLAYER"){
+        this.setPhase("MAIN")
+      } else {
+        this.npcAction.executeTurn();
+      }
+    });
   }
 
   private handleAITurnBasedAction(data: TurnStartedPayload) {

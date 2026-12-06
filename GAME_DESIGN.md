@@ -50,6 +50,7 @@ Combat uses a Point Difference system based on the card's position:
 
 ### 4.2. Mana and Turn Management
 
+- **Turn Order (Coin Flip):** At the start of each duel (and rematch), a **Coin Flip** (`Heads` / `Tails`) decides who starts Turn 1. Whoever wins the flip plays first; the other player goes second.
 - **Starting Hand:** 5 cards (maximum of 6 cards in hand).
 - **Draw per Turn:** 1 card.
 - **Mana:** Each player starts with **5 Mana Points**. Starting from **Turn 2**, the active player gains **+2 Mana** at the start of their turn (so the player who goes second starts their first turn with 7 Mana; no maximum cap defined yet).
@@ -120,7 +121,7 @@ _Opponent resource zones mirror the player's layout vertically (`Top Left` for L
 The game follows a linear flow inspired by _battle-rush_ systems:
 
 1. **Menu & Setup (`MenuScene` → `NameScene` → `DeckPreviewScene` → `VersusScene`):** Choose difficulty/language, set player name, inspect the 20-card deck, and transition into battle.
-2. **Battle Scene (`BattleScene`):** A cycle of 4 phases (`DRAW` → `MAIN` → `BATTLE` → `CHANGE_TURN`).
+2. **Battle Scene (`BattleScene`):** Opens with a **Coin Flip** (`CoinFlipModal`) to decide Turn 1 order, followed by the 5-card initial draw and the 4-phase turn loop (`DRAW` → `MAIN` → `BATTLE` → `CHANGE_TURN`).
 3. **Result Flow:**
    - **Victory:** Duel victory state *(Planned for Campaign Mode: direct transition to the Reward Screen to pick 1 of 3 cards + mandatory substitution)*.
    - **Defeat:** The player can choose to "Give Up" (Game Over) or use their single Rematch (`retriesLeft`). Once consumed, defeat results in Game Over.

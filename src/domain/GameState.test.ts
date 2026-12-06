@@ -63,6 +63,14 @@ describe("GameState", () => {
       expect(gameState.currentPhase).toBe("BATTLE");
     });
 
+    it("should allow setting the active starting player", () => {
+      gameState.setActivePlayer("OPPONENT");
+      expect(gameState.activePlayer).toBe("OPPONENT");
+
+      gameState.setActivePlayer("PLAYER");
+      expect(gameState.activePlayer).toBe("PLAYER");
+    });
+
     it("should reset phase to DRAW when changing turn", () => {
       gameState.setPhase("BATTLE");
       gameState.nextTurn();

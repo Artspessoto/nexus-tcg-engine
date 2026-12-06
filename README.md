@@ -4,7 +4,7 @@
 
 > **Play Live Demo:** [https://nexus-tcg-core.vercel.app/](https://nexus-tcg-core.vercel.app/)
 >
-> *Status: Active development (`v0.5.x`) — core battle engine, tutorial, and AI are playable; remaining card illustrations are still being finalized.*
+> *Status: Active development (`v0.6.x`) — core battle engine, tutorial, and AI are playable; remaining card illustrations are still being finalized.*
 
 ---
 

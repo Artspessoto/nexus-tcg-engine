@@ -289,6 +289,11 @@ export class MediumEvaluator extends BaseEvaluator {
     actionScore += this.evaluateSlotManagement(card, snapshot);
     actionScore += this.evaluateTacticalSynergy(card, snapshot, monsterStat);
     actionScore += this.evaluateThreatResponse(card, snapshot, monsterStat);
+    actionScore += this.evaluateFirstTurnMonsterSetup(
+      cardData,
+      snapshot,
+      monsterStat,
+    );
 
     //agressive potential
     if (monsterStat == "ATK" && snapshot.playerMonsters.length > 0) {
@@ -542,7 +547,14 @@ export class MediumEvaluator extends BaseEvaluator {
     if (card.getType() === "TRAP" && card.location === "HAND") {
       if (snapshot.npcSupports.length >= 3) return -50;
       const baseTrapSet = 30;
-      return baseTrapSet - cardCost + handRelief;
+      const firstTurnTrapBonus =
+        this.isFirstTurn() && snapshot.npcSupports.length === 0 ? 15 : 0;
+      return baseTrapSet + firstTurnTrapBonus - cardCost + handRelief;
+    }
+
+    //no battle phase on turn 1, avoid wasting offensive attack buffs before combat is possible
+    if (this.isFirstTurn() && effect.type === "BOOST_ATK") {
+      return 0;
     }
 
     //dont apply effects in wrong situations
@@ -671,6 +683,38 @@ export class MediumEvaluator extends BaseEvaluator {
   ): number {
     if (card.isAtkMode) return 45;
     return 85;
+  }
+
+  private isFirstTurn(): boolean {
+    return this.context.gameState.currentTurn === 1;
+  }
+
+  private evaluateFirstTurnMonsterSetup(
+    cardData: CardData,
+    snapshot: FieldSnapshot,
+    mode: "ATK" | "DEF",
+  ): number {
+    if (!this.isFirstTurn()) return 0;
+
+    const isOnSummon = cardData.effects?.trigger === "ON_SUMMON";
+    const atk = cardData.atk || 0;
+    const def = cardData.def || 0;
+
+    //there is no battle phase on first turn: favor solid defenders and avoid exposing fragile attack monsters
+    if (mode === "DEF" && !isOnSummon && def >= 30) {
+      return 15;
+    }
+
+    if (
+      mode === "ATK" &&
+      !isOnSummon &&
+      atk < 35 &&
+      !snapshot.synergies.hasKillTraps
+    ) {
+      return -20;
+    }
+
+    return 0;
   }
 
   private getHandFullRelief(snapshot: FieldSnapshot): number {

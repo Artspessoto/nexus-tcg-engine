@@ -207,6 +207,15 @@ export const TRANSLATIONS = {
         cancel_btn: "NÃO",
         select_valid_response: "SELECIONE UM CARD OU EFEITO PARA ATIVAR",
       },
+      coin_flip: {
+        title: "CARA OU COROA",
+        subtitle: "Escolha um lado para definir quem começa o Turno 1",
+        heads: "CARA",
+        tails: "COROA",
+        flipping: "GIRANDO A MOEDA...",
+        player_starts: "VOCÊ COMEÇA!",
+        opponent_starts: "OPONENTE COMEÇA!",
+      },
     },
     history_log: {
       turn_started: "Turno {turnCount} iniciado por {actor}",
@@ -510,6 +519,15 @@ export const TRANSLATIONS = {
         confirm_btn: "ACTIVATE",
         cancel_btn: "NO",
         select_valid_response: "SELECT A CARD OR EFFECT TO ACTIVATE",
+      },
+      coin_flip: {
+        title: "COIN FLIP",
+        subtitle: "Call a side to decide who goes first on Turn 1",
+        heads: "HEADS",
+        tails: "TAILS",
+        flipping: "FLIPPING COIN...",
+        player_starts: "YOU GO FIRST!",
+        opponent_starts: "OPPONENT GOES FIRST!",
       },
     },
     history_log: {
