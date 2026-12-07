@@ -265,12 +265,12 @@ export const TRANSLATIONS = {
       PIED_PIPER_RAT: {
         name: "Rato Flautista",
         description:
-          "Com uma melodia hipnótica ele encanta pequenas criaturas.\n\nAo Invocar: Ao tocar sua flauta, compre 1 carta.",
+          "Com uma melodia hipnótica ele encanta pequenas criaturas.\n\nAo Invocar: Ao tocar sua flauta, compre 2 cartas.",
       },
       BARD: {
         name: "Bardo Errante",
         description:
-          "Suas canções revigoram o ânimo do grupo nas tavernas.\n\nAo Invocar: Restaura 25 LP do jogador.",
+          "Suas canções confundem a formação inimiga no campo de batalha.\n\nAo Invocar: Altere a posição de um monstro no campo.",
       },
       PRIESTESS: {
         name: "Clériga da Luz",
@@ -285,7 +285,7 @@ export const TRANSLATIONS = {
       BABY_DRAGON: {
         name: "Filhote de Dragão",
         description:
-          "Solta uma baforada de fogo na empolgação de nascer.\n\nAo Invocar: Causa 15 de dano ao oponente.",
+          "Solta uma baforada de fogo na empolgação de nascer.\n\nAo Invocar: Causa 20 de dano ao oponente.",
       },
       APPRENTICE_WARRIOR: {
         name: "Escudeiro Treinante",
@@ -311,6 +311,16 @@ export const TRANSLATIONS = {
         name: "Valquíria Celestial",
         description:
           "Canaliza a graça dos salões eternos para erguer os caídos.\n\nTurno Seguinte: Escolha um monstro de qualquer cemitério e reviva-o no seu campo.",
+      },
+      IRON_BARRIER: {
+        name: "Barreira de Ferro",
+        description:
+          "Uma muralha erguida no instante do impacto.\n\nArmadilha: Aumenta a defesa de um monstro aliado em 25 pontos.",
+      },
+      SNARE_TRAP: {
+        name: "Armadilha de Recuo",
+        description:
+          "Fios arcanos forçam o invasor a recuar.\n\nArmadilha: Retorne um monstro inimigo do campo para a mão do oponente.",
       },
     },
   },
@@ -578,12 +588,12 @@ export const TRANSLATIONS = {
       PIED_PIPER_RAT: {
         name: "Pied Piper Rat",
         description:
-          "With a hypnotic melody he charms little critters.\n\nOn Summon: Draw 1 card.",
+          "With a hypnotic melody he charms little critters.\n\nOn Summon: Draw 2 cards.",
       },
       BARD: {
         name: "Wandering Bard",
         description:
-          "His songs lift spirits across tavern halls.\n\nOn Summon: Restore 25 of the player's LP.",
+          "His songs disrupt enemy formations on the battlefield.\n\nOn Summon: Change a monster's battle position on the field.",
       },
       PRIESTESS: {
         name: "Priestess of Light",
@@ -598,7 +608,7 @@ export const TRANSLATIONS = {
       BABY_DRAGON: {
         name: "Baby Dragon",
         description:
-          "Spits an eager burst of flame upon hatching.\n\nOn Summon: Deal 15 damage to the opponent.",
+          "Spits an eager burst of flame upon hatching.\n\nOn Summon: Deal 20 damage to the opponent.",
       },
       APPRENTICE_WARRIOR: {
         name: "Trainee Squire",
@@ -624,6 +634,16 @@ export const TRANSLATIONS = {
         name: "Celestial Valkyrie",
         description:
           "Channels eternal grace to lift the fallen.\n\nNext Turn: Choose a monster from any graveyard and revive it on your field.",
+      },
+      IRON_BARRIER: {
+        name: "Iron Barrier",
+        description:
+          "A forged bulwark raised at the moment of impact.\n\nTrap: Increase an allied monster's defense by 25.",
+      },
+      SNARE_TRAP: {
+        name: "Snare Trap",
+        description:
+          "Arcane threads force the intruder to retreat.\n\nTrap: Return an enemy monster from the field to the opponent's hand.",
       },
     },
   },
