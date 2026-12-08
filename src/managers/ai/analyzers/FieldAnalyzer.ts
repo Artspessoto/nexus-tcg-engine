@@ -156,6 +156,8 @@ export class FieldAnalyzer {
     );
 
     const opponentMaxAtk = opponentMonsters.reduce((max, card) => {
+      if (card.hasAttacked) return max;
+
       const canFightInAtk =
         card.isAtkMode ||
         (!card.hasChangedPosition &&
@@ -195,9 +197,11 @@ export class FieldAnalyzer {
       context.field.monsterSlots.PLAYER,
     );
 
-    const npcDef =
-      this.getStrongestMonsterTarget(npcMonsters, "DEF")?.getCardData().def ||
-      0;
+    // AI knows the DEF of its own monsters even when set face-down in DEF mode
+    const npcDef = npcMonsters.reduce(
+      (max, card) => Math.max(max, card.getCardData().def || 0),
+      0,
+    );
     const playerAtk =
       this.getStrongestMonsterTarget(playerMonsters, "ATK")?.getCardData()
         .atk || 0;

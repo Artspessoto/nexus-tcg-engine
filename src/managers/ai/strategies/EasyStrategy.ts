@@ -18,16 +18,25 @@ export class EasyStrategy extends BaseStrategy {
     //limit AI to 10 moves
     while (safetyBreak < 10) {
       const snapshot = this.createFieldSnapshot();
+      if (this.isMatchEnded(snapshot)) break;
+
       const moves = this.generateMoves(snapshot);
 
       const betterChoice = this.chooseBestMove(moves, snapshot);
 
-      if (!betterChoice || betterChoice.type == "PASS") {
+      if (
+        !betterChoice ||
+        betterChoice.type == "PASS" ||
+        this.evaluator.shouldStopMainPhase(betterChoice, snapshot)
+      ) {
         break;
       }
 
       await this.delay(1200);
+      if (this.isMatchEnded()) break;
+
       await this.executeMove(betterChoice);
+      if (this.isMatchEnded()) break;
 
       safetyBreak++;
     }
@@ -63,7 +72,7 @@ export class EasyStrategy extends BaseStrategy {
         if (slot !== null) {
           moves.push({
             card,
-            mode: this.determineOptimalPlacementMode(),
+            mode: this.determineOptimalPlacementMode(card),
             slot,
             type: "PLAY_MONSTER",
           });
@@ -107,7 +116,17 @@ export class EasyStrategy extends BaseStrategy {
     return moves;
   }
 
-  protected override determineOptimalPlacementMode(): "ATK" | "DEF" {
+  protected override determineOptimalPlacementMode(
+    monsterToPlay?: Card,
+  ): "ATK" | "DEF" {
+    const effect = monsterToPlay?.getCardData().effects;
+    if (
+      effect?.trigger === "ON_SUMMON" &&
+      effect.type === "DRAW_CARD" &&
+      this.context.gameState.getDeckCount(this.side) < (effect.value || 1)
+    ) {
+      return "DEF";
+    }
     return "ATK";
   }
 }

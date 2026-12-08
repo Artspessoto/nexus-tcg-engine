@@ -41,10 +41,10 @@ export class MediumEvaluator extends BaseEvaluator {
     this.combatScorer = new CombatScorer(context);
 
     this.supportScorers = {
-      BURN: (val) => this.resourceScorer.scoreBurnEffect(val),
+      BURN: (val, _, snap) => this.resourceScorer.scoreBurnEffect(val, snap),
       HEAL: () => this.resourceScorer.scoreHealEffect(),
-      DRAW_CARD: () => this.resourceScorer.scoreDrawEffect(),
-      GAIN_MANA: (val) => this.resourceScorer.scoreManaEffect(val),
+      DRAW_CARD: (val) => this.resourceScorer.scoreDrawEffect(val || 1),
+      GAIN_MANA: (val, _, snap) => this.resourceScorer.scoreManaEffect(val, snap),
 
       DESTROY: (_, eff, snap, p) =>
         this.actionScorer.scoreDestroyEffect(
@@ -99,7 +99,7 @@ export class MediumEvaluator extends BaseEvaluator {
   ): "OFFENSIVE" | "DEFENSIVE" | "REVIVE" | "NONE" {
     if (OFFENSIVE_EFFECTS.includes(type)) return "OFFENSIVE";
     if (DEFENSIVE_EFFECTS.includes(type)) return "DEFENSIVE";
-    if (type == "REVIVE") return "REVIVE";
+    if (type === "REVIVE") return "REVIVE";
     return "NONE";
   }
 
@@ -110,29 +110,31 @@ export class MediumEvaluator extends BaseEvaluator {
     const { playerMonsters, playerSupports, npcMonsters, advantage } = snapshot;
 
     if (
-      (effect.type == "DESTROY" || effect.type == "BOUNCE") &&
-      (effect.targetType == "SPELL" || effect.targetType == "TRAP")
+      (effect.type === "DESTROY" || effect.type === "BOUNCE") &&
+      (effect.targetType === "SPELL" || effect.targetType === "TRAP")
     ) {
       const validOptions = playerSupports.filter(
-        (s) => s !== null && s.getType() == effect.targetType,
+        (s) => s !== null && s.getType() === effect.targetType,
       );
 
-      if (validOptions.length == 0) return null;
+      if (validOptions.length === 0) return null;
 
-      //priorize face down cards
+      //prioritize face down cards
       return validOptions.sort(
         (a, b) => (b.isFaceDown ? 1 : 0) - (a.isFaceDown ? 1 : 0),
       )[0];
     }
 
-    if (playerMonsters.length == 0) return null;
+    if (playerMonsters.length === 0) return null;
 
-    //npc best attacker
-    const npcBestMonster = FieldAnalyzer.getStrongestMonsterTarget(
-      npcMonsters,
-      "ATK",
+    // Ready NPC best attacker
+    const readyNpcAttackers = npcMonsters.filter(
+      (m) => !m.isFaceDown && m.isAtkMode && !m.hasAttacked,
     );
-    const npcMaxAtk = npcBestMonster?.getCardData().atk || 0;
+    const npcMaxAtk =
+      readyNpcAttackers.length > 0
+        ? Math.max(...readyNpcAttackers.map((m) => m.getCardData().atk || 0))
+        : 0;
     const effectValue = effect.value || 0;
 
     const getEffectiveStat = (card: Card) => {
@@ -142,51 +144,79 @@ export class MediumEvaluator extends BaseEvaluator {
         : card.getCardData().atk || 0;
     };
 
-    // enemy danger
     const sortedEnemies = [...playerMonsters].sort(
       (a, b) => getEffectiveStat(b) - getEffectiveStat(a),
     );
 
     if (
-      (effect.type == "DESTROY" || effect.type == "BOUNCE") &&
+      (effect.type === "DESTROY" || effect.type === "BOUNCE") &&
       effect.targetType?.includes("MONSTER")
     ) {
+      // 1. Prioritize face-up TAUNT blocking a lethal line
+      const tauntBlocker = sortedEnemies.find(
+        (m) => !m.isFaceDown && m.getCardData().passive?.includes("TAUNT"),
+      );
+      if (tauntBlocker) {
+        const remaining = playerMonsters.filter((m) => m !== tauntBlocker);
+        const totalAtk = readyNpcAttackers.reduce(
+          (sum, m) => sum + (m.getCardData().atk || 0),
+          0,
+        );
+        if (remaining.length === 0 && totalAtk >= snapshot.playerLP) {
+          return tauntBlocker;
+        }
+      }
+
+      // 2. Prioritize invincible monsters (with LIFESTEAL tie-break)
       const invincibles = FieldAnalyzer.getInvincibleMonsters(
         this.context,
         "PLAYER",
       );
       if (invincibles.length > 0) {
-        return invincibles.sort(
-          (a, b) => getEffectiveStat(b) - getEffectiveStat(a),
-        )[0];
+        return invincibles.sort((a, b) => {
+          const lsA = a.getCardData().passive?.includes("LIFESTEAL") ? 15 : 0;
+          const lsB = b.getCardData().passive?.includes("LIFESTEAL") ? 15 : 0;
+          return getEffectiveStat(b) + lsB - (getEffectiveStat(a) + lsA);
+        })[0];
       }
       return sortedEnemies[0] || null;
     }
 
-    if (effect.type == "CHANGE_POS") {
+    if (effect.type === "CHANGE_POS") {
+      if (this.isFirstTurn() || npcMaxAtk === 0) return null;
+
       for (const target of sortedEnemies) {
-        //NPC with advantage and strong monster in field (proative action)
+        // NPC with advantage and strong monster in field (proactive flip on face-down)
         if (target.isFaceDown && advantage.isWinning && npcMaxAtk >= 55) {
           return target;
         }
 
-        //Enemy monster strong in attack but weak in def
-        if (target.isAtkMode && (target.getCardData().def || 0) < npcMaxAtk) {
+        // Enemy monster strong in attack, weak in def -> flip to DEF to destroy it
+        if (
+          target.isAtkMode &&
+          !target.isFaceDown &&
+          (target.getCardData().atk || 0) >= npcMaxAtk &&
+          (target.getCardData().def || 0) < npcMaxAtk
+        ) {
           return target;
         }
 
-        //Enemy monster strong in def but weak in atk
+        // Enemy monster strong in def, weak in atk -> flip to ATK to destroy it
         if (
           target.isDefMode &&
           !target.isFaceDown &&
+          (target.getCardData().def || 0) >= npcMaxAtk &&
           (target.getCardData().atk || 0) < npcMaxAtk
         ) {
           return target;
         }
       }
+
+      // Explicit null prevents falling through and wasting CHANGE_POS on unkillable targets
+      return null;
     }
 
-    //filtered monster to apply nerf effect
+    // Filter monsters for NERF_ATK / NERF_DEF
     const candidates =
       effect.type === "NERF_ATK"
         ? sortedEnemies.filter((m) => !m.isFaceDown && m.isAtkMode)
@@ -196,35 +226,50 @@ export class MediumEvaluator extends BaseEvaluator {
 
     if (candidates.length === 0) return null;
 
+    // 1. Prefer target where nerf flips combat from loss/draw into a win
     for (const target of candidates) {
       const targetPowerStat = getEffectiveStat(target);
-
       if (
-        targetPowerStat > npcMaxAtk &&
+        targetPowerStat >= npcMaxAtk &&
         targetPowerStat - effectValue < npcMaxAtk
       ) {
         return target;
       }
     }
 
+    // 2. For NERF_ATK, allow targeting a weaker enemy ONLY if it unlocks lethal LP damage
+    if (effect.type === "NERF_ATK" && npcMaxAtk > 0) {
+      for (const target of candidates) {
+        const enemyAtk = target.getCardData().atk || 0;
+        const projectedDmg = Math.max(
+          0,
+          npcMaxAtk - Math.max(0, enemyAtk - effectValue),
+        );
+        if (projectedDmg >= snapshot.playerLP) {
+          return target;
+        }
+      }
+      return null;
+    }
+
+    if (effect.type === "NERF_DEF") return null;
+
     return candidates[0];
   }
 
   private getDefensiveTarget(npcMonsters: Card[], effect: CardEffect) {
-    if (effect.type == "BOOST_DEF") {
-      //priority for monster in def position; if there're none, selects the one with higher def
-      const defMonsters = npcMonsters.filter(
-        (m) => m.isDefMode && !m.isFaceDown,
-      );
-      if (defMonsters.length > 0) {
-        return FieldAnalyzer.getStrongestMonsterTarget(defMonsters, "DEF");
-      }
-      return FieldAnalyzer.getStrongestMonsterTarget(npcMonsters, "DEF");
+    if (effect.type === "BOOST_DEF") {
+      // AI knows its own monsters set in DEF mode (which enter face-down by game rules)
+      const defMonsters = npcMonsters.filter((m) => m.isDefMode);
+      if (defMonsters.length === 0) return null;
+      return [...defMonsters].sort(
+        (a, b) => (b.getCardData().def || 0) - (a.getCardData().def || 0),
+      )[0];
     }
 
     if (effect.type === "BOOST_ATK") {
       const atkMonsters = npcMonsters.filter(
-        (m) => m.isAtkMode && !m.isFaceDown,
+        (m) => m.isAtkMode && !m.isFaceDown && !m.hasAttacked,
       );
       return (
         FieldAnalyzer.getStrongestMonsterTarget(atkMonsters, "ATK") || null
@@ -279,7 +324,7 @@ export class MediumEvaluator extends BaseEvaluator {
 
     //monster power
     const powerValue =
-      monsterStat == "ATK" ? cardData.atk || 0 : cardData.def || 0;
+      monsterStat === "ATK" ? cardData.atk || 0 : cardData.def || 0;
 
     let actionScore = 15 + powerValue * 0.6;
 
@@ -295,8 +340,38 @@ export class MediumEvaluator extends BaseEvaluator {
       monsterStat,
     );
 
+    // Passive bonuses on summon
+    if (cardData.passive?.includes("TAUNT") && monsterStat === "DEF") {
+      actionScore += snapshot.advantage.isThreatened ? 20 : 10;
+    }
+    if (
+      cardData.passive?.includes("LIFESTEAL") &&
+      monsterStat === "ATK" &&
+      snapshot.npcLP < LAYOUT_CONFIG.GAME_STATE.BASE_LP
+    ) {
+      actionScore += 15;
+    }
+
+    // Open-board pressure & lethal check (Turn 2+)
+    if (
+      monsterStat === "ATK" &&
+      !this.isFirstTurn() &&
+      snapshot.playerMonsters.length === 0
+    ) {
+      const readyFieldAtk = snapshot.npcMonsters
+        .filter((m) => !m.isFaceDown && m.isAtkMode && !m.hasAttacked)
+        .reduce((sum, m) => sum + (m.getCardData().atk || 0), 0);
+      const totalDirectDamage = readyFieldAtk + (cardData.atk || 0);
+
+      if (totalDirectDamage >= snapshot.playerLP) {
+        actionScore += 120;
+      } else if (snapshot.npcMonsters.length < 2 && (cardData.atk || 0) >= 35) {
+        actionScore += 20;
+      }
+    }
+
     //agressive potential
-    if (monsterStat == "ATK" && snapshot.playerMonsters.length > 0) {
+    if (monsterStat === "ATK" && snapshot.playerMonsters.length > 0) {
       const strongestEnemy = FieldAnalyzer.getStrongestMonsterTarget(
         snapshot.playerMonsters,
         "ATK",
@@ -319,6 +394,13 @@ export class MediumEvaluator extends BaseEvaluator {
 
     if (monsterStat === "ATK" && cardData.effects?.trigger === "ON_SUMMON") {
       const effect = cardData.effects;
+      if (
+        effect.type === "DRAW_CARD" &&
+        this.context.gameState.getDeckCount("OPPONENT") < (effect.value || 1)
+      ) {
+        return -500;
+      }
+
       const target = this.getBestTarget(effect, snapshot);
       const hasValidTarget =
         !EFFECTS_REQUIRING_TARGET.includes(effect.type) || target !== null;
@@ -331,6 +413,27 @@ export class MediumEvaluator extends BaseEvaluator {
 
         if (effectScore > 0) {
           actionScore += Math.min(effectScore * 0.7, 70);
+        }
+      } else if (
+        effect.type === "CHANGE_POS" &&
+        !this.isFirstTurn() &&
+        snapshot.playerMonsters.length > 0
+      ) {
+        // Account for the summoned monster itself (e.g., BARD 32 ATK flipping BANDIT_ARCHER 52/20)
+        const selfAtk = cardData.atk || 0;
+        const canSelfKillAfterSwap = snapshot.playerMonsters.some((enemy) => {
+          if (enemy.isFaceDown) return false;
+          const currentStat = enemy.isAtkMode
+            ? enemy.getCardData().atk || 0
+            : enemy.getCardData().def || 0;
+          const swappedStat = enemy.isAtkMode
+            ? enemy.getCardData().def || 0
+            : enemy.getCardData().atk || 0;
+          return currentStat >= selfAtk && selfAtk > swappedStat;
+        });
+
+        if (canSelfKillAfterSwap) {
+          actionScore += 60;
         }
       }
     }
@@ -346,42 +449,49 @@ export class MediumEvaluator extends BaseEvaluator {
     snapshot: FieldSnapshot,
     currentScore: number,
   ): number {
-    const { currentMana, synergies, advantage, npcMonsters, npcHandCards } =
-      snapshot;
+    const {
+      currentMana,
+      synergies,
+      advantage,
+      npcMonsters,
+      npcHandCards,
+      playerLP,
+    } = snapshot;
 
     if (currentMana <= 0 || npcMonsters.length === 0) return 0;
 
+    // Never hold back mana when pushing for lethal / critical LP range
+    if (playerLP <= LAYOUT_CONFIG.GAME_STATE.BASE_LP / 3) return 0;
+
     const ratio = data.manaCost / currentMana;
     const remainingMana = currentMana - data.manaCost;
+
     let value = 0;
 
     const isSafe = !advantage.isThreatened || synergies.hasKillTraps;
 
-    //reactive priority: if AI is not under threat, save mana resources
+    // Light mana conservation only when safe — never double-penalize strong 2nd monster development
     if (isSafe) {
-      //check available mana to use strong card in next turn
       const nextTurnGoal = npcHandCards.find((c) => {
         const cost = c.getCardData().manaCost;
         return cost > currentMana && cost <= currentMana + 2;
       });
 
-      if (nextTurnGoal) {
-        const goalCost = nextTurnGoal.getCardData().manaCost;
-        if (remainingMana + 2 < goalCost) {
-          value -= 35;
+      if (nextTurnGoal && remainingMana + 2 < nextTurnGoal.getCardData().manaCost) {
+        const goalAtk = nextTurnGoal.getCardData().atk || 0;
+        const currentAtk = data.atk || 0;
+        // Save mana for a significantly stronger card next turn, especially when board already has presence
+        if (goalAtk >= currentAtk + 15 || npcMonsters.length >= 2) {
+          value -= 20;
         }
-      } else if (ratio >= 0.5 && advantage.isWinning) {
-        value -= 25;
-      }
-
-      if (advantage.isWinning) {
+      } else if (npcMonsters.length >= 2 && ratio >= 0.5 && advantage.isWinning) {
         value -= 15;
       } else if (ratio > 0.8 && currentScore < 40) {
         value -= 10;
       }
     }
 
-    if (remainingMana >= 2 && synergies.hasKillTraps) value += 15;
+    if (remainingMana >= 2 && synergies.hasKillTraps) value += 10;
 
     return value;
   }
@@ -395,9 +505,9 @@ export class MediumEvaluator extends BaseEvaluator {
     const criticalLP = LAYOUT_CONFIG.GAME_STATE.BASE_LP / 3;
 
     //if all slots are available (encourages to play)
-    if (npcMonsters.length == 0) return 25;
+    if (npcMonsters.length === 0) return 25;
 
-    if (npcMonsters.length == 3) return -50;
+    if (npcMonsters.length === 3) return -50;
 
     //last slot available
     const isBoardLocking = npcMonsters.length === 2;
@@ -431,10 +541,7 @@ export class MediumEvaluator extends BaseEvaluator {
 
     //if AI is winning and try play weak card (prevents this case)
     if (advantage.isWinning && isWeakCard) {
-      //prevent fill the last slot with weak card
       if (isBoardLocking) return -80;
-
-      //if is second or first monster, medium penality
       return -30;
     }
 
@@ -443,7 +550,6 @@ export class MediumEvaluator extends BaseEvaluator {
       return isWeakCard && isBoardLocking ? -15 : 15;
     }
 
-    //default management to prevents all monster slots from being filled
     return isBoardLocking && isWeakCard ? -50 : 0;
   }
 
@@ -457,24 +563,30 @@ export class MediumEvaluator extends BaseEvaluator {
 
     if (!advantage.isThreatened) return 0;
 
+    const strongestEnemy = FieldAnalyzer.getStrongestMonsterTarget(
+      playerMonsters,
+      "ATK",
+    );
+    const strongestEnemyAtk = strongestEnemy?.getCardData().atk || 0;
+    const enemyHasPiercing =
+      strongestEnemy?.getCardData().passive?.includes("PIERCING") ?? false;
+
     if (mode === "DEF") {
-      const strongestEnemyAtk = this.getStrongestEnemyAtk(snapshot);
-      const isSolidDefense = cardData.def! > strongestEnemyAtk;
+      const def = cardData.def || 0;
+      const isSolidDefense = def >= strongestEnemyAtk;
 
       if (isSolidDefense) return 40;
+
+      // Against PIERCING enemies, a low-DEF monster still leaks damage to LP
+      if (enemyHasPiercing && strongestEnemyAtk - def >= snapshot.npcLP) {
+        return -30;
+      }
 
       const hasDefense = npcMonsters.length > 0;
       return hasDefense ? -15 : 15;
     }
 
-    //if mode is "ATK" verify if AI monster can destroy threat
-    const strongestEnemy = FieldAnalyzer.getStrongestMonsterTarget(
-      playerMonsters,
-      "ATK",
-    );
-    const enemyAtk = strongestEnemy?.getCardData().atk || 0;
-
-    if ((cardData.atk ?? 0) > enemyAtk) {
+    if ((cardData.atk ?? 0) > strongestEnemyAtk) {
       return 50;
     }
 
@@ -490,12 +602,19 @@ export class MediumEvaluator extends BaseEvaluator {
     const cardData = card.getCardData();
     let finalScore = 0;
 
-    //logic bait (try to bait player with weakness monster)
-    if (synergies.hasKillTraps && mode === "ATK" && (cardData.atk || 0) < 35) {
-      finalScore += 20;
+    // Only consider bait if a kill trap is ALREADY set on field and it's not Turn 1
+    if (
+      !this.isFirstTurn() &&
+      synergies.hasKillTraps &&
+      mode === "ATK" &&
+      (cardData.atk || 0) >= 30 &&
+      (cardData.atk || 0) < 40 &&
+      (cardData.def || 0) <= (cardData.atk || 0)
+    ) {
+      finalScore += 15;
     }
 
-    if (mode !== "ATK") return finalScore;
+    if (mode !== "ATK" || this.isFirstTurn()) return finalScore;
 
     const strongestEnemy = FieldAnalyzer.getStrongestMonsterTarget(
       playerMonsters,
@@ -508,23 +627,37 @@ export class MediumEvaluator extends BaseEvaluator {
     const enemyDef = strongestEnemy.getCardData().def || 0;
     const myAtk = cardData.atk || 0;
 
-    // synergy with buffs and nerfs (atk)
-    if (synergies.atkModifiers.length > 0) {
+    const remainingMana = snapshot.currentMana - cardData.manaCost;
+    const hand = this.context.getHand("OPPONENT").hand;
+    const canAffordSupport = (c: Card) =>
+      !hand.includes(c) || c.getCardData().manaCost <= remainingMana;
+
+    const enemyEffectiveStat = strongestEnemy.isAtkMode
+      ? enemyAtk
+      : enemyDef;
+
+    // synergy with buffs and nerfs (atk) — only if AI can afford the combo after summoning
+    const affordableAtkMods = synergies.atkModifiers.filter((m) => {
+      if (!canAffordSupport(m)) return false;
+      const modType = m.getCardData().effects?.type;
+      if (modType === "NERF_ATK" && !strongestEnemy.isAtkMode) return false;
+      return true;
+    });
+
+    if (affordableAtkMods.length > 0) {
       const bestMod = Math.max(
-        ...synergies.atkModifiers.map(
-          (m) => m.getCardData().effects?.value || 0,
-        ),
+        ...affordableAtkMods.map((m) => m.getCardData().effects?.value || 0),
       );
-      //if npc monster is weak against other card (but wins with buff/nerf)
-      if (myAtk <= enemyAtk && myAtk + bestMod > enemyAtk) {
+      if (myAtk <= enemyEffectiveStat && myAtk + bestMod > enemyEffectiveStat) {
         finalScore += 45;
       }
     }
 
-    //change position
-    if (synergies.posModifiers.length > 0) {
-      //npc monster is weak against player's monster DEF, but wins with change pos
-      if (myAtk <= enemyAtk && myAtk > enemyDef) {
+    //change position — only if affordable after summoning
+    const affordablePosMods = synergies.posModifiers.filter(canAffordSupport);
+    if (affordablePosMods.length > 0) {
+      const swappedStat = strongestEnemy.isAtkMode ? enemyDef : enemyAtk;
+      if (myAtk <= enemyEffectiveStat && myAtk > swappedStat) {
         finalScore += 50;
       }
     }
@@ -552,7 +685,7 @@ export class MediumEvaluator extends BaseEvaluator {
       return baseTrapSet + firstTurnTrapBonus - cardCost + handRelief;
     }
 
-    //no battle phase on turn 1, avoid wasting offensive attack buffs before combat is possible
+    // No Battle Phase on Turn 1: avoid wasting offensive ATK buffs before combat is possible
     if (this.isFirstTurn() && effect.type === "BOOST_ATK") {
       return 0;
     }
@@ -571,10 +704,14 @@ export class MediumEvaluator extends BaseEvaluator {
 
     if (baseScore <= 0) {
       if (handRelief > 0) {
-        const isSafeUtility = ["HEAL", "GAIN_MANA", "BOOST_DEF"].includes(
-          effect.type,
-        );
-        if (isSafeUtility) return handRelief;
+        const isSafeHeal =
+          effect.type === "HEAL" &&
+          snapshot.npcLP < LAYOUT_CONFIG.GAME_STATE.BASE_LP;
+        const isSafeBoostDef =
+          effect.type === "BOOST_DEF" && (params?.target?.isDefMode ?? false);
+        const isSafeMana = effect.type === "GAIN_MANA";
+
+        if (isSafeHeal || isSafeBoostDef || isSafeMana) return handRelief;
       }
       return 0;
     }
@@ -587,68 +724,137 @@ export class MediumEvaluator extends BaseEvaluator {
     snapshot: FieldSnapshot,
     target?: Card | null,
   ): number {
-    //direct attack
-    if (!target) return AI_CONFIG.SCORES.GAME_CHANGER;
+    const attackerData = attacker.getCardData();
+    const attackerValue = attackerData.atk || 0;
+    const hasLifesteal = attackerData.passive?.includes("LIFESTEAL") ?? false;
+    const hasPiercing = attackerData.passive?.includes("PIERCING") ?? false;
+    const needsHeal = snapshot.npcLP < LAYOUT_CONFIG.GAME_STATE.BASE_LP;
 
-    const attackerValue = attacker.getCardData().atk || 0;
+    // Direct attack
+    if (!target) {
+      if (attackerValue >= snapshot.playerLP) {
+        return AI_CONFIG.SCORES.LETHAL_BURN;
+      }
+      const hasUnknownSupports = snapshot.playerSupports.length > 0;
+      // Probe backrow with smaller attackers first; otherwise favor stronger attackers / LIFESTEAL
+      const orderAdjustment = hasUnknownSupports
+        ? -attackerValue * 0.3
+        : attackerValue * 0.2;
+      return (
+        AI_CONFIG.SCORES.GAME_CHANGER +
+        orderAdjustment +
+        (hasLifesteal && needsHeal ? 35 : 0)
+      );
+    }
+
     const targetData = target.getCardData();
-
     const targetDef = target.isFaceDown
       ? ASSUMED_DEF_WHEN_IS_FACEDOWN
       : (targetData.def ?? 0);
-
     const targetValue = (target.isAtkMode ? targetData.atk : targetDef) ?? 0;
 
+    // Lethal attack check: NEVER penalize lethal damage as overkill
+    const expectedLPDamage = target.isFaceDown
+      ? 0
+      : target.isAtkMode
+        ? Math.max(0, attackerValue - targetValue)
+        : hasPiercing
+          ? Math.max(0, attackerValue - targetValue)
+          : 0;
+
+    if (expectedLPDamage >= snapshot.playerLP) {
+      return AI_CONFIG.SCORES.LETHAL_BURN;
+    }
+
+    // Probing face-down monsters: only probe with attackers that beat ASSUMED_DEF
     if (target.isFaceDown) {
-      const availableAttackers = snapshot.npcMonsters.filter(
-        (m) => !m.isFaceDown && m.isAtkMode && !m.hasAttacked,
-      );
-      const isWeakestAttacker = availableAttackers.every(
-        (m) => (m.getCardData().atk || 0) >= attackerValue,
+      if (attackerValue <= ASSUMED_DEF_WHEN_IS_FACEDOWN) {
+        return -50;
+      }
+
+      const safeAttackers = snapshot.npcMonsters.filter(
+        (m) =>
+          !m.isFaceDown &&
+          m.isAtkMode &&
+          !m.hasAttacked &&
+          (m.getCardData().atk || 0) > ASSUMED_DEF_WHEN_IS_FACEDOWN,
       );
 
-      if (availableAttackers.length > 1) {
-        //use the weakest monster to test enemy def
-        if (isWeakestAttacker) return 120;
-        //attack with strongest monster is a high risk (target with effect or high defense)
-        else return -30;
-      } else {
-        //if npc has a unique monster in field, safe attack priority
-        if (attackerValue < ASSUMED_DEF_WHEN_IS_FACEDOWN + 15) {
-          return -20;
-        }
+      if (safeAttackers.length > 1) {
+        const isWeakestSafe = safeAttackers.every(
+          (m) => (m.getCardData().atk || 0) >= attackerValue,
+        );
+        return isWeakestSafe ? 120 : -20;
+      }
+
+      if (attackerValue < ASSUMED_DEF_WHEN_IS_FACEDOWN + 10) {
+        return -20;
       }
     }
 
-    const hasUnknownThreats = snapshot.playerSupports.length > 0;
-    const trapFear = hasUnknownThreats && attackerValue >= 55 ? -40 : 0;
+    const hasUnknownSupports = snapshot.playerSupports.length > 0;
+    const hasPlayerFaceDownMonster = snapshot.playerMonsters.some(
+      (m) => m !== target && m.isFaceDown,
+    );
+    const trapFear = hasUnknownSupports && attackerValue >= 55 ? -40 : 0;
 
-    //NPC monster with advantage against the player's monster (atk > atk || atk > def) and prevents overkill
+    // Winning attack (atk > atk || atk > def)
     if (attackerValue > targetValue) {
       let score = 200;
+      const statDiff = attackerValue - targetValue;
 
-      const overKillLimit = 40;
-      if (attackerValue - targetValue > overKillLimit) {
-        score -= 50;
+      if (!target.isAtkMode && !hasPiercing) {
+        // Against DEF (no piercing): use the SMALLEST attacker that still destroys it,
+        // saving bigger attackers for direct LP damage or higher-stat threats
+        score -= Math.min(60, statDiff * 1.2);
+      } else {
+        // Against ATK (or PIERCING into DEF): prioritize removing the strongest killable threat
+        // and prefer efficient attacker pairing so smaller allies aren't left stranded
+        score += targetValue * 0.5;
+        if (!(hasLifesteal && needsHeal)) {
+          score -= Math.min(35, statDiff * 0.3);
+        }
+      }
+
+      if (hasLifesteal && needsHeal && expectedLPDamage > 0) {
+        score += 35;
+      }
+      if (hasPiercing && target.isDefMode && expectedLPDamage > 0) {
+        score += 25;
+      }
+      if (!target.isFaceDown && targetData.passive?.includes("LIFESTEAL")) {
+        score += 20;
       }
 
       return score + trapFear;
     }
 
-    //equal 1x1
-    else if (attackerValue == targetValue) {
-      //prevent unnecessary attack
+    // Equal 1x1 trade (Traps CANNOT trigger during AI's own attack declaration!)
+    else if (attackerValue === targetValue) {
       if (target.isDefMode) {
         return -50;
       }
 
-      if (snapshot.synergies.hasKillTraps) {
-        return 60;
+      if (hasUnknownSupports) {
+        return -90;
       }
 
-      //prevents attack if player has any support in field
-      if (hasUnknownThreats) {
-        return -90;
+      // Kamikaze check: never trade away the last monster if it exposes AI to lethal next turn
+      const otherEnemies = snapshot.playerMonsters.filter((m) => m !== target);
+      const otherEnemiesAtk = otherEnemies.reduce(
+        (sum, m) =>
+          sum +
+          (m.isFaceDown ? ASSUMED_DEF_WHEN_IS_FACEDOWN : m.getCardData().atk || 0),
+        0,
+      );
+      const leavesBoardEmpty = snapshot.npcMonsters.length <= 1;
+
+      if (
+        leavesBoardEmpty &&
+        (otherEnemiesAtk >= snapshot.npcLP ||
+          (hasPlayerFaceDownMonster && snapshot.npcLP <= 70))
+      ) {
+        return -100;
       }
 
       const finalPrediction =
@@ -681,8 +887,14 @@ export class MediumEvaluator extends BaseEvaluator {
     card: Card,
     _snapshot: FieldSnapshot,
   ): number {
-    if (card.isAtkMode) return 45;
-    return 85;
+    const data = card.getCardData();
+    const atk = data.atk || 0;
+    const def = data.def || 0;
+
+    if (card.isAtkMode) {
+      return 35 + Math.max(0, def - atk) * 0.5;
+    }
+    return 55 + atk * 0.5;
   }
 
   private isFirstTurn(): boolean {
@@ -699,18 +911,14 @@ export class MediumEvaluator extends BaseEvaluator {
     const isOnSummon = cardData.effects?.trigger === "ON_SUMMON";
     const atk = cardData.atk || 0;
     const def = cardData.def || 0;
+    const hasProtection = snapshot.synergies.protectionCards.length > 0;
 
-    //there is no battle phase on first turn: favor solid defenders and avoid exposing fragile attack monsters
+    // On Turn 1 there is no Battle Phase: favor solid defenders and avoid exposing fragile ATK monsters
     if (mode === "DEF" && !isOnSummon && def >= 30) {
       return 15;
     }
 
-    if (
-      mode === "ATK" &&
-      !isOnSummon &&
-      atk < 35 &&
-      !snapshot.synergies.hasKillTraps
-    ) {
+    if (mode === "ATK" && !isOnSummon && atk < 35 && !hasProtection) {
       return -20;
     }
 

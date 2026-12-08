@@ -25,14 +25,20 @@ export abstract class BaseStrategy implements IAIStrategy {
     protected readonly evaluator: ITacticalEvaluator,
   ) {}
 
+  protected isMatchEnded(snapshot?: FieldSnapshot): boolean {
+    if (this.context.gameState.isGameOver) return true;
+    const playerLP = snapshot?.playerLP ?? this.context.gameState.getHP("PLAYER");
+    const npcLP = snapshot?.npcLP ?? this.context.gameState.getHP("OPPONENT");
+    return playerLP <= 0 || npcLP <= 0;
+  }
+
   public async playMainPhase(): Promise<void> {
     let safetyBreak = 0;
 
     while (safetyBreak < 10) {
       const snapshot = this.createFieldSnapshot();
-      const { playerLP, npcLP } = snapshot;
 
-      if (playerLP <= 0 || npcLP <= 0) break;
+      if (this.isMatchEnded(snapshot)) break;
 
       const moves = this.generateMoves(snapshot);
       const betterChoice = this.chooseBestMove(moves, snapshot);
@@ -46,7 +52,11 @@ export abstract class BaseStrategy implements IAIStrategy {
       }
 
       await this.delay(1200);
+      if (this.isMatchEnded()) break;
+
       await this.executeMove(betterChoice);
+      if (this.isMatchEnded()) break;
+
       safetyBreak++;
     }
   }
@@ -56,9 +66,8 @@ export abstract class BaseStrategy implements IAIStrategy {
 
     while (atkLimit < 3) {
       const snapshot = this.createFieldSnapshot();
-      const { playerLP, npcLP } = snapshot;
 
-      if (playerLP <= 0 || npcLP <= 0) break;
+      if (this.isMatchEnded(snapshot)) break;
 
       const moves = this.generateMoves(snapshot);
 
@@ -70,7 +79,10 @@ export abstract class BaseStrategy implements IAIStrategy {
       if (!bestAttack || bestAttack.type == "PASS") break;
 
       await this.executeMove(bestAttack);
+      if (this.isMatchEnded()) break;
+
       await this.delay(1200);
+      if (this.isMatchEnded()) break;
 
       atkLimit++;
     }
@@ -257,22 +269,55 @@ export abstract class BaseStrategy implements IAIStrategy {
       const effect = support.getCardData().effects;
       if (!effect) continue;
 
-      if (support.getType() == "TRAP" && currentTurn === support.setTurn)
+      if (support.getType() === "TRAP" && currentTurn <= support.setTurn)
         continue;
 
-      let chosenTarget: Card | null = null;
-
-      const isOffensive = OFFENSIVE_EFFECTS.includes(effect.type);
-
-      if (isOffensive) {
-        chosenTarget = attacker;
-      } else {
-        chosenTarget = this.evaluator.getBestTarget(effect, snapshot);
+      const chosenTarget = this.resolveCombatResponseTarget(
+        effect,
+        attacker,
+        snapshot,
+      );
+      if (EFFECTS_REQUIRING_TARGET.includes(effect.type) && !chosenTarget) {
+        continue;
       }
 
       moves.push({
         type: "ACTIVATE_EFFECT",
         card: support,
+        target: chosenTarget,
+      });
+    }
+
+    // Eligible NEXT_TURN effect monsters on field can also respond to player attacks
+    const validMonsters = FieldAnalyzer.getValidFieldCards(
+      snapshot.npcMonsters,
+    );
+
+    for (const monster of validMonsters) {
+      if (
+        monster.isFaceDown ||
+        monster.getType() !== "EFFECT_MONSTER" ||
+        monster.hasActivatedEffect
+      ) {
+        continue;
+      }
+
+      const effect = monster.getCardData().effects;
+      if (!effect || effect.trigger === "ON_SUMMON") continue;
+      if (currentTurn <= monster.setTurn) continue;
+
+      const chosenTarget = this.resolveCombatResponseTarget(
+        effect,
+        attacker,
+        snapshot,
+      );
+      if (EFFECTS_REQUIRING_TARGET.includes(effect.type) && !chosenTarget) {
+        continue;
+      }
+
+      moves.push({
+        type: "ACTIVATE_EFFECT",
+        card: monster,
         target: chosenTarget,
       });
     }
@@ -300,6 +345,53 @@ export abstract class BaseStrategy implements IAIStrategy {
     return null;
   }
 
+  private resolveCombatResponseTarget(
+    effect: NonNullable<ReturnType<Card["getCardData"]>["effects"]>,
+    attacker: Card,
+    snapshot: FieldSnapshot,
+  ): Card | null {
+    if (effect.type === "BOOST_DEF") {
+      const defender = this.context.combat.currentTarget;
+      return defender && defender.isDefMode ? defender : null;
+    }
+
+    if (effect.type === "NERF_DEF") {
+      return null;
+    }
+
+    if (effect.type === "REVIVE") {
+      const isDirectAttack = !this.context.combat.currentTarget;
+      const attackerAtk = attacker.getCardData().atk || 0;
+      const isDangerousDirectAttack =
+        attackerAtk >= snapshot.npcLP || attackerAtk >= 35;
+
+      if (
+        !isDirectAttack ||
+        !isDangerousDirectAttack ||
+        !effect.targetType?.includes("MONSTER") ||
+        snapshot.npcMonsters.length >= 3
+      ) {
+        return null;
+      }
+
+      return this.evaluator.getBestTarget(effect, snapshot);
+    }
+
+    if (
+      (effect.type === "DESTROY" || effect.type === "BOUNCE") &&
+      effect.targetType &&
+      !effect.targetType.includes("MONSTER")
+    ) {
+      return null;
+    }
+
+    if (OFFENSIVE_EFFECTS.includes(effect.type)) {
+      return attacker;
+    }
+
+    return this.evaluator.getBestTarget(effect, snapshot);
+  }
+
   public evaluateMove(move: Move, data: FieldSnapshot): number {
     return this.evaluator.evaluateMove(move, data);
   }
@@ -318,11 +410,16 @@ export abstract class BaseStrategy implements IAIStrategy {
       this.context,
       "PLAYER",
     );
+    const npcMonsters = FieldAnalyzer.getValidFieldCards(
+      this.context.field.monsterSlots.OPPONENT,
+    );
     const handDiff = FieldAnalyzer.simpleHandAdvantage(this.context);
     const defDiff = FieldAnalyzer.getDefensiveAdvantageLevel(this.context);
 
     const isWinning =
-      invincibleEnemies.length === 0 && (handDiff >= 0 || defDiff > 0);
+      invincibleEnemies.length === 0 &&
+      npcMonsters.length > 0 &&
+      (handDiff >= 0 || defDiff > 0);
 
     return {
       isWinning,

@@ -259,11 +259,17 @@ export class EffectAnalyzer {
         return { isGameChanger: false, alreadyWins: true, extraDamageToLP: value };
       }
 
+      const tauntEnemies = playerMonsters.filter(
+        (m) => !m.isFaceDown && m.getCardData().passive?.includes("TAUNT"),
+      );
+      const validTargets =
+        tauntEnemies.length > 0 ? tauntEnemies : playerMonsters;
+
       let isGameChanger = false;
       let alreadyWins = false;
       let maxExtraLP = 0;
 
-      for (const enemy of playerMonsters) {
+      for (const enemy of validTargets) {
         const enemyStat = enemy.isFaceDown
           ? 30
           : enemy.isAtkMode
@@ -280,9 +286,11 @@ export class EffectAnalyzer {
 
       return { isGameChanger, alreadyWins, extraDamageToLP: maxExtraLP };
     } else {
-      //NERF_ATK: target is a enemy monster on field
+      //NERF_ATK: target is an enemy monster on field
       const enemyAtk = target.getCardData().atk || 0;
-      const npcAttackers = npcMonsters.filter((m) => !m.isFaceDown && m.isAtkMode);
+      const npcAttackers = npcMonsters.filter(
+        (m) => !m.isFaceDown && m.isAtkMode && !m.hasAttacked,
+      );
 
       if (npcAttackers.length === 0) {
         //no attackers on field: nerf doesnt allow for defeat the target

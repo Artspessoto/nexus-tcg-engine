@@ -7,6 +7,21 @@ import { FieldAnalyzer } from "../analyzers/FieldAnalyzer";
 import { BaseScorer } from "../core/BaseScorer";
 
 export class CombatScorer extends BaseScorer {
+  private getReadyNpcBestAtk(snapshot: FieldSnapshot): number {
+    const currentTurn = this.context.gameState.currentTurn;
+    const readyAttackers = snapshot.npcMonsters.filter((m) => {
+      if (m.hasAttacked) return false;
+      if (!m.isFaceDown && m.isAtkMode) return true;
+      return !m.hasChangedPosition && currentTurn > m.setTurn;
+    });
+
+    if (readyAttackers.length === 0) return 0;
+
+    return Math.max(
+      ...readyAttackers.map((m) => m.getCardData().atk || 0),
+    );
+  }
+
   public scoreAtkShift(
     effect: NumericEffect,
     snapshot: FieldSnapshot,
@@ -14,7 +29,7 @@ export class CombatScorer extends BaseScorer {
   ): number {
     if (!target) return 0;
 
-    const isBuff = effect.type == "BOOST_ATK";
+    const isBuff = effect.type === "BOOST_ATK";
     const isEnemy = target.owner !== this.side;
 
     if (isBuff && (isEnemy || !target.isAtkMode)) return 0;
@@ -50,8 +65,23 @@ export class CombatScorer extends BaseScorer {
         return AI_CONFIG.SCORES.GAME_CHANGER;
       }
 
+      // Piercing lethal prevention even if defender still falls
+      const hasPiercing =
+        target.getCardData().passive?.includes("PIERCING") ?? false;
+      if (
+        defender.isDefMode &&
+        hasPiercing &&
+        attackerAtk - defenderStat >= snapshot.npcLP &&
+        Math.max(0, nerfedAtk - defenderStat) < snapshot.npcLP
+      ) {
+        return AI_CONFIG.SCORES.GAME_CHANGER;
+      }
+
       return 0;
     }
+
+    // No Battle Phase on Turn 1: avoid wasting offensive ATK shifts
+    if (this.context.gameState.currentTurn === 1) return 0;
 
     const analysis = EffectAnalyzer.analyzeSpecificAtkShift(
       this.context,
@@ -69,7 +99,7 @@ export class CombatScorer extends BaseScorer {
       return score;
     }
 
-    //it already defeat the target: only use the spell on lethal case or to deal a big dmg on enemy lp
+    // Already wins combat: only spend buff/debuff if it secures LETHAL LP damage
     if (analysis.alreadyWins && analysis.extraDamageToLP > 0) {
       let projectedDamage = 0;
 
@@ -78,20 +108,23 @@ export class CombatScorer extends BaseScorer {
         if (snapshot.playerMonsters.length === 0) {
           projectedDamage = myAtk + effect.value;
         } else {
-          const weakestAtkEnemy = snapshot.playerMonsters
+          const tauntEnemies = snapshot.playerMonsters.filter(
+            (m) => !m.isFaceDown && m.getCardData().passive?.includes("TAUNT"),
+          );
+          const candidates =
+            tauntEnemies.length > 0 ? tauntEnemies : snapshot.playerMonsters;
+          const weakestAtkEnemy = candidates
             .filter((m) => !m.isFaceDown && m.isAtkMode)
             .sort(
               (a, b) => (a.getCardData().atk || 0) - (b.getCardData().atk || 0),
             )[0];
-          const enemyAtk = weakestAtkEnemy?.getCardData().atk || 0;
-          projectedDamage = Math.max(0, myAtk + effect.value - enemyAtk);
+          if (weakestAtkEnemy) {
+            const enemyAtk = weakestAtkEnemy.getCardData().atk || 0;
+            projectedDamage = Math.max(0, myAtk + effect.value - enemyAtk);
+          }
         }
       } else {
-        const npcBestAtk =
-          FieldAnalyzer.getStrongestMonsterTarget(
-            snapshot.npcMonsters,
-            "ATK",
-          )?.getCardData().atk || 0;
+        const npcBestAtk = this.getReadyNpcBestAtk(snapshot);
         const enemyAtk = target.getCardData().atk || 0;
         projectedDamage = Math.max(
           0,
@@ -102,12 +135,9 @@ export class CombatScorer extends BaseScorer {
       if (projectedDamage >= snapshot.playerLP) {
         return AI_CONFIG.SCORES.GAME_CHANGER;
       }
-      if (analysis.extraDamageToLP >= 25 && snapshot.advantage.isWinning) {
-        return AI_CONFIG.TACTICS.KILL_POTENTIAL;
-      }
     }
 
-    //doesnt the game change situation (dont need to use)
+    // Doesn't change combat outcome or deliver lethal -> save card
     return 0;
   }
 
@@ -118,11 +148,39 @@ export class CombatScorer extends BaseScorer {
   ): number {
     if (!target) return 0;
 
-    const isBuff = effect.type == "BOOST_DEF";
+    const isBuff = effect.type === "BOOST_DEF";
 
     if (isBuff) {
-      //boost def only to own monster
-      if (target.owner !== this.side) return 0;
+      // Combat reaction (e.g., IRON_BARRIER Trap during player attack)
+      const currentAttacker = this.context.combat.currentAttacker;
+      if (currentAttacker) {
+        const defender = this.context.combat.currentTarget;
+        if (!defender || defender !== target || !defender.isDefMode) return 0;
+
+        const attackerAtk = currentAttacker.getCardData().atk || 0;
+        const currentDef = defender.getCardData().def || 0;
+        const boostedDef = currentDef + (effect.value || 0);
+
+        if (currentDef < attackerAtk && boostedDef >= attackerAtk) {
+          return AI_CONFIG.SCORES.GAME_CHANGER + (boostedDef > attackerAtk ? 15 : 0);
+        }
+
+        // Prevent lethal piercing damage
+        const hasPiercing =
+          currentAttacker.getCardData().passive?.includes("PIERCING") ?? false;
+        if (
+          hasPiercing &&
+          attackerAtk - currentDef >= snapshot.npcLP &&
+          Math.max(0, attackerAtk - boostedDef) < snapshot.npcLP
+        ) {
+          return AI_CONFIG.SCORES.GAME_CHANGER;
+        }
+
+        return 0;
+      }
+
+      // Main phase BOOST_DEF: only buff own monsters that are actually in DEF mode
+      if (target.owner !== this.side || !target.isDefMode) return 0;
 
       const enemyMaxAtk =
         FieldAnalyzer.getStrongestMonsterTarget(
@@ -135,7 +193,7 @@ export class CombatScorer extends BaseScorer {
       const currentDef = target.getCardData().def || 0;
       const boostedDef = currentDef + (effect.value || 0);
 
-      //buffs owns monster defense to defend enemy attack
+      //buffs own monster defense to defend enemy attack
       if (currentDef < enemyMaxAtk && boostedDef >= enemyMaxAtk) {
         let score = AI_CONFIG.TACTICS.POS_CHANGE + AI_CONFIG.FIELD.THREAT_HIGH;
 
@@ -159,14 +217,13 @@ export class CombatScorer extends BaseScorer {
       return 0;
     }
 
-    //nerf def only in the enemy monster on def mode
+    // NERF_DEF: no battle on Turn 1; target must be enemy monster in DEF mode
+    if (this.context.gameState.currentTurn === 1) return 0;
     if (target.owner === this.side || !target.isDefMode) return 0;
 
-    const npcBestAtk =
-      FieldAnalyzer.getStrongestMonsterTarget(
-        snapshot.npcMonsters,
-        "ATK",
-      )?.getCardData().atk || 0;
+    const npcBestAtk = this.getReadyNpcBestAtk(snapshot);
+    if (npcBestAtk === 0) return 0;
+
     const currentDef = target.getCardData().def || 0;
 
     if (
@@ -183,62 +240,74 @@ export class CombatScorer extends BaseScorer {
     snapshot: FieldSnapshot,
     target?: Card | null,
   ): number {
-    if (!target || target.owner == this.side) return 0;
+    if (!target || target.owner === this.side) return 0;
 
-    const npcBestAtk =
-      FieldAnalyzer.getStrongestMonsterTarget(
-        snapshot.npcMonsters,
-        "ATK",
-      )?.getCardData().atk ?? 0;
+    // Combat reaction (e.g., APPRENTICE_WARRIOR flipping attacker to DEF cancels attack!)
+    if (this.context.combat.currentAttacker === target) {
+      const attackerAtk = target.getCardData().atk || 0;
+      const defender = this.context.combat.currentTarget;
+
+      if (!defender) {
+        return attackerAtk >= snapshot.npcLP || attackerAtk >= 25
+          ? AI_CONFIG.SCORES.GAME_CHANGER
+          : 0;
+      }
+
+      const defenderStat = defender.isDefMode
+        ? defender.getCardData().def || 0
+        : defender.getCardData().atk || 0;
+      const isThreatening = defender.isDefMode
+        ? attackerAtk > defenderStat
+        : attackerAtk >= defenderStat;
+
+      return isThreatening ? AI_CONFIG.SCORES.GAME_CHANGER : 0;
+    }
+
+    // Main Phase CHANGE_POS: useless on Turn 1 (no Battle Phase)
+    if (this.context.gameState.currentTurn === 1) return 0;
+
+    const npcBestAtk = this.getReadyNpcBestAtk(snapshot);
+    if (npcBestAtk === 0) return 0;
 
     const targetData = target.getCardData();
-    const targetAk = targetData.atk ?? 0;
+    const targetAtk = targetData.atk ?? 0;
     const targetDef = targetData.def ?? 0;
     const advantage = snapshot.advantage;
 
-    const currentEnemyStat = target.isAtkMode ? targetAk : targetDef;
+    const currentEnemyStat = target.isAtkMode ? targetAtk : targetDef;
 
-    //security cure
-    const goodHealSituation = snapshot.currentLP > 50;
-
-    //1°: NPC monster can kill without change_pos
-    if (npcBestAtk > currentEnemyStat) {
+    // 1: NPC monster can already kill without changing position
+    if (!target.isFaceDown && npcBestAtk > currentEnemyStat) {
       return 0;
     }
 
-    //2°: NPC with advantage and a strong monster in field priorize agressive action
+    // 2: NPC with advantage and strong attacker probing face-down
     if (
       target.isFaceDown &&
       advantage.isWinning &&
       npcBestAtk >= 55 &&
-      goodHealSituation
+      snapshot.currentLP > 50
     ) {
       return (
         AI_CONFIG.TACTICS.POS_CHANGE + AI_CONFIG.TACTICS.KILL_POTENTIAL - 10
       );
     }
 
-    //2°: Enemy monster is strong against NPC monster in attack, but your def is low
+    // 3: Enemy monster is strong in ATK, weak in DEF -> flip to DEF to kill it this turn
     if (target.isAtkMode && npcBestAtk > targetDef) {
       return (
         AI_CONFIG.TACTICS.POS_CHANGE + AI_CONFIG.TACTICS.KILL_POTENTIAL + 20
       );
     }
 
-    //3°: Enemy monster with strong def against NPC monster atk, but your atk is low
-    if (target.isDefMode && npcBestAtk > targetAk) {
+    // 4: Enemy monster is strong in DEF, weak in ATK -> flip to ATK to kill it this turn
+    if (target.isDefMode && !target.isFaceDown && npcBestAtk > targetAtk) {
       return (
         AI_CONFIG.TACTICS.POS_CHANGE + AI_CONFIG.TACTICS.KILL_POTENTIAL + 10
       );
     }
 
-    //4°: Def urgency (enemy monster is invincible - lethal atk)
-    if (target.isAtkMode && npcBestAtk < targetAk) {
-      if (advantage.isThreatened) {
-        return AI_CONFIG.TACTICS.POS_CHANGE + 15;
-      }
-    }
-
+    // Never waste CHANGE_POS in Main Phase if NPC cannot destroy the target afterward
     return 0;
   }
 }

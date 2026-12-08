@@ -41,7 +41,7 @@ export class EasyEvaluator extends BaseEvaluator {
     this.supportScorers = {
       BURN: (val) => this.resourceScorer.scoreBurnEffect(val),
       HEAL: () => this.resourceScorer.scoreHealEffect(),
-      DRAW_CARD: () => this.resourceScorer.scoreDrawEffect(),
+      DRAW_CARD: (val) => this.resourceScorer.scoreDrawEffect(val || 1),
       GAIN_MANA: (val) => this.resourceScorer.scoreManaEffect(val),
 
       DESTROY: (_, eff) =>
@@ -71,7 +71,7 @@ export class EasyEvaluator extends BaseEvaluator {
   public override evaluateMove(move: Move, snapshot: FieldSnapshot): number {
     let score = super.evaluateMove(move, snapshot);
 
-    if (move.type === "PASS") return score;
+    if (move.type === "PASS" || score <= 0) return score;
 
     const cardInvolved = this.getCardFromMove(move);
     if (cardInvolved) {
@@ -86,6 +86,20 @@ export class EasyEvaluator extends BaseEvaluator {
     snapshot: FieldSnapshot,
   ): Card | null {
     const { playerMonsters, playerSupports, npcMonsters } = snapshot;
+
+    if (effect.type == "DESTROY") {
+      if (effect.targetType == "SPELL" || effect.targetType == "TRAP") {
+        const validTargets = playerSupports.filter(
+          (s) => s !== null && s.getType() == effect.targetType,
+        );
+
+        return validTargets[0] || null;
+      }
+
+      return (
+        FieldAnalyzer.getStrongestMonsterTarget(playerMonsters, "ATK") || null
+      );
+    }
 
     if (OFFENSIVE_EFFECTS.includes(effect.type)) {
       const targetStat = effect.type === "CHANGE_POS" ? "DEF" : "ATK";
@@ -103,20 +117,6 @@ export class EasyEvaluator extends BaseEvaluator {
     if (DEFENSIVE_EFFECTS.includes(effect.type)) {
       return (
         FieldAnalyzer.getStrongestMonsterTarget(npcMonsters, "ATK") || null
-      );
-    }
-
-    if (effect.type == "DESTROY") {
-      if (effect.targetType == "SPELL" || effect.targetType == "TRAP") {
-        const validTargets = playerSupports.filter(
-          (s) => s !== null && s.getType() == effect.targetType,
-        );
-
-        return validTargets[0] || null;
-      }
-
-      return (
-        FieldAnalyzer.getStrongestMonsterTarget(playerMonsters, "ATK") || null
       );
     }
 

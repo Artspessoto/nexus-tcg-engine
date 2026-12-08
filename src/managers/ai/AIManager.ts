@@ -22,6 +22,8 @@ export class AIManager implements IAIManager {
   }
 
   public isGameOver(): boolean {
+    if (this.context.gameState.isGameOver) return true;
+
     const playerLP = this.context.gameState.getHP("PLAYER");
     const npcLP = this.context.gameState.getHP("OPPONENT");
 
@@ -36,6 +38,8 @@ export class AIManager implements IAIManager {
     this.context.setPhase("MAIN");
     await this.strategy.playMainPhase();
 
+    if (this.isGameOver()) return;
+
     await this.delay(1500);
 
     if (this.isGameOver()) return;
@@ -45,7 +49,7 @@ export class AIManager implements IAIManager {
       await this.delay(1500);
 
       if (this.isGameOver()) return;
-      
+
       await this.strategy.playBattlePhase();
     }
 
