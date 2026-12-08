@@ -205,7 +205,13 @@ export const createMockBattleContext = (): IBattleContext => {
         next_duel: "",
         back_to_menu: "",
         rematch: "",
+        play_again: "",
         surrender: "",
+      },
+      game_over: {
+        deck_out_win: "",
+        deck_out_lose: "",
+        summary: "Turns: {turns} • Remaining LP: {lp}",
       },
       card_types: {
         MONSTER: "MONSTRO",

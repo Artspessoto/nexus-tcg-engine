@@ -177,7 +177,13 @@ export const TRANSLATIONS = {
         back_to_menu: "VOLTAR AO MENU",
         surrender: "DESISTIR",
         rematch: "TENTAR NOVAMENTE",
+        play_again: "JOGAR NOVAMENTE",
         next_duel: "AVANÇAR",
+      },
+      game_over: {
+        deck_out_win: "O oponente ficou sem cartas!",
+        deck_out_lose: "Você ficou sem cartas!",
+        summary: "Turnos: {turns}  •  LP Restante: {lp}",
       },
       card_types: {
         MONSTER: "MONSTRO",
@@ -500,7 +506,13 @@ export const TRANSLATIONS = {
         back_to_menu: "BACK TO MENU",
         surrender: "SURRENDER",
         rematch: "REMATCH",
+        play_again: "PLAY AGAIN",
         next_duel: "NEXT DUEL",
+      },
+      game_over: {
+        deck_out_win: "Opponent ran out of cards!",
+        deck_out_lose: "You ran out of cards!",
+        summary: "Turns: {turns}  •  Remaining LP: {lp}",
       },
       card_types: {
         MONSTER: "MONSTER",

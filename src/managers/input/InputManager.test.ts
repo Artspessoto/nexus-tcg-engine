@@ -479,5 +479,44 @@ describe("InputManager", () => {
       expect(context.tweens.add).toHaveBeenCalled();
       expect(card.setDepth).toHaveBeenCalledWith(200);
     });
+
+    it("should block hover, space draw, and pointer clicks once gameOver is active", () => {
+      context.gameState.setGameOver(true);
+      expect(manager.isSelectionLocked()).toBe(true);
+
+      const card = createMockCard();
+      const events: Record<string, Function> = {};
+      card.on = vi.fn().mockImplementation(function (
+        this: unknown,
+        event: string,
+        cb: Function,
+      ) {
+        events[event] = cb;
+        return this;
+      });
+
+      manager.setupCardInteractions(card);
+      events["pointerover"]();
+      expect(context.tweens.add).not.toHaveBeenCalled();
+
+      manager.setupGlobalInputs();
+      const input = context.engine.input!;
+      const pointerDownCb = (input.on as unknown as ReturnType<typeof vi.fn>)
+        .mock.calls[0][1] as (
+        p: Phaser.Input.Pointer,
+        over: Phaser.GameObjects.GameObject[],
+      ) => void;
+      pointerDownCb(createMockPointer(false), []);
+      expect(context.cancelPlacement).not.toHaveBeenCalled();
+
+      const keyCalls = (
+        input.keyboard!.on as unknown as ReturnType<typeof vi.fn>
+      ).mock.calls;
+      const spaceCb = keyCalls.find((c) => c[0] === "keydown-SPACE")?.[1] as
+        | (() => void)
+        | undefined;
+      spaceCb?.();
+      expect(context.handlePlayerCard).not.toHaveBeenCalled();
+    });
   });
 });

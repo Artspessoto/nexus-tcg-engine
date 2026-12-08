@@ -322,8 +322,8 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
       delay += 200;
     }
     this.time.delayedCall(delay, () => {
-      if(this.gameState.activePlayer === "PLAYER"){
-        this.setPhase("MAIN")
+      if (this.gameState.activePlayer === "PLAYER") {
+        this.setPhase("MAIN");
       } else {
         this.npcAction.executeTurn();
       }
@@ -558,6 +558,8 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
   }
 
   private handleInteractionOrchestrator(card: Card) {
+    if (this.gameState.isGameOver) return;
+
     const { x, y } = card;
 
     // effect priority
@@ -665,7 +667,9 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
             background.destroy();
             this.overlayLayer.remove(card);
             this.add.existing(card);
-            this.currentHand.showHand();
+            if (!this.gameState.isGameOver && !this.combat.currentAttacker) {
+              this.currentHand.showHand();
+            }
 
             if (!isEffectMonster) {
               // remove card from slot
@@ -686,7 +690,12 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
                   ease: ANIMATIONS.EASING.SMOOTH,
                   onComplete: () => {
                     card.setFieldVisuals();
-                    this.currentHand.showHand();
+                    if (
+                      !this.gameState.isGameOver &&
+                      !this.combat.currentAttacker
+                    ) {
+                      this.currentHand.showHand();
+                    }
 
                     card.setInteractive({ useHandCursor: true });
                     card.setDepth(10); //back to default card depth in field
@@ -730,9 +739,23 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
     const { SCREEN } = LAYOUT_CONFIG;
     const { COLORS, DEPTHS, ANIMATIONS, FONTS } = THEME_CONFIG;
 
+    this.clearAllMenus();
+    this.combat.cancelTarget();
+    this.effects.cancelTargeting();
+    this.field.clearSlotHighlights?.();
+
+    //reset any active card hover zoom before hiding the hand behind the overlay
+    this.playerHand.hand.forEach((card) => {
+      this.tweens.killTweensOf(card.visualElements);
+      card.visualElements.setY(0);
+      card.visualElements.setScale(1);
+    });
+    this.playerHand.hideHand();
+
     this.pauseButton.setVisible(false);
     this.phaseButton.setVisible(false);
 
+    // Interactive full-screen blocker absorbs hover and click events from cards underneath
     const overLay = this.add
       .rectangle(
         SCREEN.CENTER_X,
@@ -742,28 +765,23 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
         COLORS.OVERLAY_BLACK,
       )
       .setAlpha(0)
-      .setDepth(DEPTHS.OVERLAY_BANNER - 1);
+      .setDepth(DEPTHS.OVERLAY_BANNER - 1)
+      .setInteractive();
 
     this.tweens.add({
       targets: overLay,
-      alpha: 0.8,
+      alpha: 0.82,
       duration: ANIMATIONS.DURATIONS.SLOW,
     });
 
-    let displayMessage = "DEFEAT!";
-    let textColor = "#FF0000";
-
-    if (reason == "DEFEAT" || reason == "DECK OUT") {
-      const isPlayerWinner = loserSide === "OPPONENT";
-      displayMessage = isPlayerWinner
-        ? this.translationText.win_battle
-        : this.translationText.lose_battle;
-
-      textColor = isPlayerWinner ? "#4dff4d" : "#FF4444";
-    }
+    const isPlayerWinner = loserSide === "OPPONENT";
+    const displayMessage = isPlayerWinner
+      ? this.translationText.win_battle
+      : this.translationText.lose_battle;
+    const textColor = isPlayerWinner ? COLORS.LP_HEAL : COLORS.LP_DAMAGE;
 
     const gameOverText = this.add
-      .text(SCREEN.CENTER_X, SCREEN.CENTER_Y - 50, displayMessage, {
+      .text(SCREEN.CENTER_X, SCREEN.CENTER_Y - 85, displayMessage, {
         fontSize: "64px",
         fontFamily: FONTS.FAMILY_DISPLAY,
         fontStyle: "italic",
@@ -777,6 +795,53 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
       .setScale(5)
       .setAlpha(0);
 
+    const subtitleElements: Phaser.GameObjects.Text[] = [];
+
+    if (reason === "DECK OUT") {
+      const reasonMsg = isPlayerWinner
+        ? this.translationText.game_over.deck_out_win
+        : this.translationText.game_over.deck_out_lose;
+
+      const reasonText = this.add
+        .text(SCREEN.CENTER_X, SCREEN.CENTER_Y - 18, reasonMsg, {
+          fontSize: "22px",
+          fontFamily: FONTS.FAMILY_PRIMARY,
+          fontStyle: "bold",
+          color: COLORS.GOLD_GLOW,
+          stroke: "#000000",
+          strokeThickness: 4,
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTHS.OVERLAY_BANNER)
+        .setAlpha(0);
+
+      subtitleElements.push(reasonText);
+    }
+
+    const summaryMsg = this.translationText.game_over.summary
+      .replace("{turns}", String(this.gameState.currentTurn))
+      .replace("{lp}", String(this.gameState.getHP("PLAYER")));
+
+    const summaryText = this.add
+      .text(
+        SCREEN.CENTER_X,
+        reason === "DECK OUT" ? SCREEN.CENTER_Y + 22 : SCREEN.CENTER_Y - 5,
+        summaryMsg,
+        {
+          fontSize: "19px",
+          fontFamily: FONTS.FAMILY_PRIMARY,
+          fontStyle: "bold",
+          color: "#EAEAEA",
+          stroke: "#000000",
+          strokeThickness: 3,
+        },
+      )
+      .setOrigin(0.5)
+      .setDepth(DEPTHS.OVERLAY_BANNER)
+      .setAlpha(0);
+
+    subtitleElements.push(summaryText);
+
     this.tweens.add({
       targets: gameOverText,
       scale: 1,
@@ -784,7 +849,14 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
       duration: ANIMATIONS.DURATIONS.MEDIUM_SLOW,
       ease: ANIMATIONS.EASING.SNAPPY,
       onComplete: () => {
-        this.time.delayedCall(500, () => {
+        this.tweens.add({
+          targets: subtitleElements,
+          alpha: 1,
+          duration: ANIMATIONS.DURATIONS.BASE,
+          ease: ANIMATIONS.EASING.SMOOTH,
+        });
+
+        this.time.delayedCall(450, () => {
           this.showGameOverButtons(loserSide);
         });
       },
@@ -818,61 +890,20 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
     const { battle_buttons } = this.translationText;
 
     const isPlayerWinner = loserSide == "OPPONENT";
+    let isTransitioning = false;
+
+    const fadeAndRun = (callback: () => void) => {
+      if (isTransitioning) return;
+      isTransitioning = true;
+      this.cameras.main.fadeOut(500, 0, 0, 0);
+      this.cameras.main.once("camerafadeoutcomplete", callback);
+    };
 
     if (isPlayerWinner) {
-      const continueBtn = new ToonButton(this, {
-        x: SCREEN.CENTER_X,
-        y: SCREEN.CENTER_Y + 100,
-        text: battle_buttons.next_duel,
-        width: 180,
-        height: 50,
-      }).setDepth(DEPTHS.OVERLAY_BANNER);
-
-      continueBtn.on("pointerdown", () => {
-        // this.scene.start("RewardScene");
-      });
-      return;
-    }
-
-    //player lost but he has one more chance
-    if (this.retriesLeft > 0) {
-      const retryBtn = new ToonButton(this, {
-        x: SCREEN.CENTER_X + 110,
-        y: SCREEN.CENTER_Y + 100,
-        text: battle_buttons.rematch,
-        width: 200,
-        height: 50,
-      }).setDepth(DEPTHS.OVERLAY_BANNER);
-
-      retryBtn.on("pointerdown", () => {
-        this.cameras.main.fadeOut(500, 0, 0, 0);
-        this.cameras.main.once("camerafadeoutcomplete", () => {
-          this.scene.restart({
-            ...this.sceneConfig,
-            retriesLeft: this.retriesLeft - 1,
-          });
-        });
-      });
-
-      const giveUpBtn = new ToonButton(this, {
-        x: SCREEN.CENTER_X - 110,
-        y: SCREEN.CENTER_Y + 100,
-        text: battle_buttons.surrender,
-        width: 200,
-        height: 50,
-        ...THEME_CONFIG.COMPONENTS.BUTTONS.SECONDARY,
-      }).setDepth(DEPTHS.OVERLAY_BANNER);
-
-      giveUpBtn.on("pointerdown", () => {
-        this.cameras.main.fadeOut(500, 0, 0, 0);
-        this.cameras.main.once("camerafadeoutcomplete", () => {
-          this.scene.start("MenuScene");
-        });
-      });
-    } else {
+      //quick-duel flow
       const menuBtn = new ToonButton(this, {
-        x: SCREEN.CENTER_X,
-        y: SCREEN.CENTER_Y + 120,
+        x: SCREEN.CENTER_X - 125,
+        y: SCREEN.CENTER_Y + 100,
         text: battle_buttons.back_to_menu,
         width: 220,
         height: 50,
@@ -880,10 +911,71 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
       }).setDepth(DEPTHS.OVERLAY_BANNER);
 
       menuBtn.on("pointerdown", () => {
-        this.cameras.main.fadeOut(500, 0, 0, 0);
-        this.cameras.main.once("camerafadeoutcomplete", () => {
-          this.scene.start("MenuScene");
-        });
+        fadeAndRun(() => this.scene.start("MenuScene"));
+      });
+
+      const playAgainBtn = new ToonButton(this, {
+        x: SCREEN.CENTER_X + 125,
+        y: SCREEN.CENTER_Y + 100,
+        text: battle_buttons.play_again,
+        width: 220,
+        height: 50,
+      }).setDepth(DEPTHS.OVERLAY_BANNER);
+
+      playAgainBtn.on("pointerdown", () => {
+        fadeAndRun(() =>
+          this.scene.restart({
+            ...this.sceneConfig,
+            retriesLeft: 1,
+          }),
+        );
+      });
+      return;
+    }
+
+    //player lost but he has one more chance
+    if (this.retriesLeft > 0) {
+      const retryBtn = new ToonButton(this, {
+        x: SCREEN.CENTER_X + 125,
+        y: SCREEN.CENTER_Y + 100,
+        text: battle_buttons.rematch,
+        width: 220,
+        height: 50,
+      }).setDepth(DEPTHS.OVERLAY_BANNER);
+
+      retryBtn.on("pointerdown", () => {
+        fadeAndRun(() =>
+          this.scene.restart({
+            ...this.sceneConfig,
+            retriesLeft: this.retriesLeft - 1,
+          }),
+        );
+      });
+
+      const giveUpBtn = new ToonButton(this, {
+        x: SCREEN.CENTER_X - 125,
+        y: SCREEN.CENTER_Y + 100,
+        text: battle_buttons.surrender,
+        width: 220,
+        height: 50,
+        ...THEME_CONFIG.COMPONENTS.BUTTONS.SECONDARY,
+      }).setDepth(DEPTHS.OVERLAY_BANNER);
+
+      giveUpBtn.on("pointerdown", () => {
+        fadeAndRun(() => this.scene.start("MenuScene"));
+      });
+    } else {
+      const menuBtn = new ToonButton(this, {
+        x: SCREEN.CENTER_X,
+        y: SCREEN.CENTER_Y + 100,
+        text: battle_buttons.back_to_menu,
+        width: 220,
+        height: 50,
+        ...THEME_CONFIG.COMPONENTS.BUTTONS.SECONDARY,
+      }).setDepth(DEPTHS.OVERLAY_BANNER);
+
+      menuBtn.on("pointerdown", () => {
+        fadeAndRun(() => this.scene.start("MenuScene"));
       });
     }
   }

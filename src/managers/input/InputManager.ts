@@ -25,6 +25,8 @@ export class InputManager implements IInputManager {
           `X: ${Math.round(pointer.x)}, Y: ${Math.round(pointer.y)}`,
         );
 
+        if (this.context.gameState.isGameOver) return;
+
         if (pointer.rightButtonDown()) {
           if (this.context.effects.isSelectingResponse) {
             this.context.effects.cancelResponseAction();
@@ -67,6 +69,7 @@ export class InputManager implements IInputManager {
     );
 
     this.context.engine.input.keyboard?.on("keydown-SPACE", () => {
+      if (this.context.gameState.isGameOver) return;
       this.context.handlePlayerCard();
     });
 
@@ -193,10 +196,11 @@ export class InputManager implements IInputManager {
     );
   }
 
-  //this lock prevents everythin (void click, drag cards, hover effect) << to use in revive mode
+  //this lock prevents everything (void click, drag cards, hover effect) in revive mode or game over
   public isSelectionLocked(): boolean {
     return (
-      this.context.effects.isSelectingTarget && !!this.context.selectedCard
+      this.context.gameState.isGameOver ||
+      (this.context.effects.isSelectingTarget && !!this.context.selectedCard)
     );
   }
 
