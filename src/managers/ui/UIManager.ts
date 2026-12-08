@@ -397,7 +397,7 @@ export class UIManager implements IUIManager {
       cardType == "EFFECT_MONSTER" &&
       cardTriggerEffect == "NEXT_TURN"
     ) {
-      canActivate = hasWaited && !card.hasActivatedEffect;
+      canActivate = !card.isFaceDown && hasWaited && !card.hasActivatedEffect;
     } else if (cardType == "SPELL") {
       canActivate = true;
     }

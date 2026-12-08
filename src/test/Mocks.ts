@@ -110,6 +110,7 @@ export const createMockCard = (overrides: Partial<Card> = {}): Card => {
 
 export const createMockBattleContext = (): IBattleContext => {
   let draggingState = false;
+  let gameOverState = false;
 
   const mockAdd = {
     zone: vi
@@ -162,11 +163,15 @@ export const createMockBattleContext = (): IBattleContext => {
       get isDragging() {
         return draggingState;
       },
+      get isGameOver() {
+        return gameOverState;
+      },
       modifyHP: vi.fn(),
       setPhase: vi.fn(),
       setActivePlayer: vi.fn(),
       setHP: vi.fn(),
       setDragging: vi.fn((value: boolean) => (draggingState = value)),
+      setGameOver: vi.fn((value: boolean) => (gameOverState = value)),
       nextTurn: vi.fn(),
       advanceTurnCount: vi.fn(),
       setDeckState: vi.fn(),

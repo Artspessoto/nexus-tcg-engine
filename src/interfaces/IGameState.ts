@@ -7,6 +7,7 @@ export interface IGameState {
   readonly currentPhase: GamePhase;
   readonly currentTurn: number;
   readonly isDragging: boolean;
+  readonly isGameOver: boolean;
   readonly playerDeck: CardId[];
 
   getHP(side: GameSide): number;
@@ -22,6 +23,7 @@ export interface IGameState {
   nextTurn(): void;
   advanceTurnCount(): void;
   setDragging(value: boolean): void;
+  setGameOver(value: boolean): void;
   setDeckState(side: GameSide): CardData | null;
   getDeckCount(side: GameSide): number;
   initializeDecks(playerDeck?: CardId[], opponentDeck?: CardId[]): void;

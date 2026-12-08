@@ -69,7 +69,7 @@ A duel ends when either side meets one of the following conditions:
 To enhance combat strategy, each card falls into one of four types:
 
 1. **Monsters:** Primary units with ATK/DEF values.
-2. **Effect Monsters:** Units with ATK/DEF values that carry triggered or activatable effects (`ON_SUMMON` when played face-up in Attack Mode, or `NEXT_TURN` activatable on subsequent turns).
+2. **Effect Monsters:** Units with ATK/DEF values that carry triggered or activatable effects (`ON_SUMMON` when played from the hand face-up in Attack Mode, or `NEXT_TURN` activatable on subsequent turns).
 3. **Spells:** Support cards played during the player's Main Phase (either immediately face-up or set for later).
 4. **Traps:** Cards set face-down in a support slot that can be triggered reactively during the opponent's attack response window.
 
@@ -148,6 +148,9 @@ With a lean 20-card deck, resource management is a critical factor for victory.
 - **Discard Flow:** Used Spells, activated Traps, and destroyed Monsters are moved to the **Graveyard**.
 - **Strategic Interactivity:** The **Graveyard** is a public zone. Both the player and NPC can inspect either Graveyard pile at any time to track used resources and plan plays.
 - **Finite Resource System:** Once a card is sent to the **Graveyard**, it remains there for the duration of the duel unless retrieved by a specific card effect (e.g., `REVIVE`).
+- **State Reset & Revival Rules:** Sending a card to the **Graveyard** resets its modified stats back to base values and clears its `hasActivatedEffect` flag. When a Monster is revived from either Graveyard:
+  - **`ON_SUMMON` Monsters:** Their `ON_SUMMON` effect does **not** trigger upon revival (it only triggers when summoned from the hand in Attack Mode).
+  - **`NEXT_TURN` Monsters:** Enter the field with their effect state reset and may activate their ability again starting on the following turn under the reviving player's control.
 
 ---
 

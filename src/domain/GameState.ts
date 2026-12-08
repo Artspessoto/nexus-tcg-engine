@@ -7,6 +7,7 @@ import type { IGameState } from "../interfaces/IGameState";
 export class GameState implements IGameState {
   private _currentPhase: GamePhase = "DRAW";
   private _isDragging: boolean = false;
+  private _isGameOver: boolean = false;
   private _activePlayer: GameSide = "PLAYER";
   private _playerDeck: CardId[] = [];
   private _opponentDeck: CardId[] = [];
@@ -34,6 +35,10 @@ export class GameState implements IGameState {
 
   get isDragging(): boolean {
     return this._isDragging;
+  }
+
+  get isGameOver(): boolean {
+    return this._isGameOver;
   }
 
   get playerDeck(): CardId[] {
@@ -115,5 +120,9 @@ export class GameState implements IGameState {
 
   public setDragging(value: boolean) {
     this._isDragging = value;
+  }
+
+  public setGameOver(value: boolean) {
+    this._isGameOver = value;
   }
 }

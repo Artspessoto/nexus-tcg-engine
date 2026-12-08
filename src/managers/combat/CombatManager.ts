@@ -168,9 +168,9 @@ export class CombatManager implements ICombatManager {
     const isCombatStillValid =
       this.currentAttacker &&
       this.canAttackerStillAttack(this.currentAttacker) &&
-      target &&
-      target.active &&
-      target.location === "FIELD";
+      effectiveTarget &&
+      effectiveTarget.active &&
+      effectiveTarget.location === "FIELD";
 
     if (!isCombatStillValid) {
       if (this.currentAttacker) {
@@ -210,8 +210,18 @@ export class CombatManager implements ICombatManager {
 
       if (triggerCard) {
         await this.delay(800);
+        const effect = triggerCard.getCardData().effects;
+        const reviveMode =
+          effect?.type === "REVIVE" &&
+          effectTarget?.getType().includes("MONSTER")
+            ? (effectTarget.getCardData().def || 0) >=
+              (effectTarget.getCardData().atk || 0)
+              ? "DEF"
+              : "ATK"
+            : undefined;
         await this.context.cardActivation(triggerCard, side, {
           target: effectTarget,
+          mode: reviveMode,
         });
       }
     }

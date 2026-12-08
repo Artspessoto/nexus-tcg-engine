@@ -73,6 +73,7 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
   public playerDisplayName!: string;
 
   private isChangingPhase: boolean = false;
+  private hasTriggeredGameOver: boolean = false;
   public selectedCard: Card | null = null;
   private overlayLayer!: Phaser.GameObjects.Container;
   private gameDifficulty: Difficulty = "EASY";
@@ -84,6 +85,7 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
   }
 
   init(config: BattleSceneConfig) {
+    this.hasTriggeredGameOver = false;
     this.sceneConfig = config;
     this.retriesLeft =
       config.retriesLeft !== undefined ? config.retriesLeft : 1;
@@ -231,6 +233,10 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
     });
 
     EventBus.on(GameEvent.GAME_OVER, (data) => {
+      if (this.hasTriggeredGameOver) return;
+      this.hasTriggeredGameOver = true;
+      this.gameState.setGameOver(true);
+
       this.time.delayedCall(1000, () => {
         this.triggerGameOver(data.loserSide, data.reason);
       });
@@ -325,6 +331,8 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
   }
 
   private handleAITurnBasedAction(data: TurnStartedPayload) {
+    if (this.gameState.isGameOver) return;
+
     const isFirstTurn = data.turnCount == 1;
     const side = data.side;
 
@@ -356,7 +364,9 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
       }
 
       this.time.delayedCall(1000, () => {
-        this.npcAction.executeTurn();
+        if (!this.gameState.isGameOver) {
+          this.npcAction.executeTurn();
+        }
       });
     }
   }
@@ -382,6 +392,8 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
   }
 
   public setPhase(newPhase: GamePhase) {
+    if (this.gameState.isGameOver) return;
+
     this.gameState.setPhase(newPhase);
 
     const activePlayer = this.gameState.activePlayer;

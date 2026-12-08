@@ -122,5 +122,11 @@ describe("GameState", () => {
       gameState.setDragging(false);
       expect(gameState.isDragging).toBe(false);
     });
+
+    it("should track game over state correctly", () => {
+      expect(gameState.isGameOver).toBe(false);
+      gameState.setGameOver(true);
+      expect(gameState.isGameOver).toBe(true);
+    });
   });
 });

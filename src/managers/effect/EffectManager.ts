@@ -68,7 +68,7 @@ export class EffectManager implements IEffectManager {
         EventBus.emit(GameEvent.LP_CHANGED, { side, amount });
       },
       DRAW_CARD: async (effect, side) => {
-        this.handleDraw(effect, side);
+        await this.handleDraw(effect, side);
       },
       GAIN_MANA: async (effect, side) => {
         const amount = effect.value || 0;
@@ -256,26 +256,42 @@ export class EffectManager implements IEffectManager {
     await handler(effect, side, sourceCard, AIInstructions);
   }
 
-  private handleDraw(effect: CardEffect, side: GameSide) {
+  private handleDraw(effect: CardEffect, side: GameSide): Promise<void> {
     const count = effect.value || 0;
     const hand = this.context.getHand(side);
     const deck = this.context.getDeck(side);
 
-    for (let i = 0; i < count; i++) {
-      const drawCard = this.context.gameState.setDeckState(side);
+    if (count <= 0) return Promise.resolve();
 
-      if (drawCard) {
-        this.context.time.delayedCall(i * 250, () => {
-          hand.drawCard(deck.position, drawCard);
-        });
-      } else {
-        EventBus.emit(GameEvent.GAME_OVER, {
-          loserSide: side,
-          reason: "DECK OUT",
-        });
-        break;
+    return new Promise((resolve) => {
+      let pendingDraws = 0;
+
+      for (let i = 0; i < count; i++) {
+        const drawCard = this.context.gameState.setDeckState(side);
+
+        if (drawCard) {
+          pendingDraws++;
+          this.context.time.delayedCall(i * 250, () => {
+            hand.drawCard(deck.position, drawCard);
+            pendingDraws--;
+            if (pendingDraws === 0) {
+              resolve();
+            }
+          });
+        } else {
+          this.context.gameState.setGameOver(true);
+          EventBus.emit(GameEvent.GAME_OVER, {
+            loserSide: side,
+            reason: "DECK OUT",
+          });
+          break;
+        }
       }
-    }
+
+      if (pendingDraws === 0) {
+        resolve();
+      }
+    });
   }
 
   private async handleRevive(effect: CardEffect, source: Card): Promise<void> {
