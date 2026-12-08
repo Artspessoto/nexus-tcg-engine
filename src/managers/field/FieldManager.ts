@@ -79,7 +79,7 @@ export class FieldManager implements IFieldManager {
     const gfx = this.context.add.graphics().setDepth(emblemDepth);
 
     sides.forEach((side) => {
-      // Subtle sword emblem engraved on monster zones
+      //subtle sword emblem engraved on monster zones
       FIELD[side].MONSTER.forEach((pos) => {
         this.context.add
           .image(pos.x, pos.y, "crossed-swords")
@@ -89,7 +89,7 @@ export class FieldManager implements IFieldManager {
           .setDepth(emblemDepth);
       });
 
-      // Subtle arcane diamond emblem engraved on spell/trap zones
+      //subtle arcane diamond emblem engraved on spell/trap zones
       FIELD[side].SPELL.forEach((pos) => {
         const s = 14;
         gfx.lineStyle(2, 0x8be9fd, 0.22);
@@ -101,7 +101,7 @@ export class FieldManager implements IFieldManager {
         gfx.fillCircle(pos.x, pos.y, 3);
       });
 
-      // Graveyard tombstone emblem so left slots are immediately recognizable
+      //graveyard tombstone emblem so left slots are immediately recognizable
       const gy = FIELD[side].GRAVEYARD;
       const stoneW = 28;
       const stoneH = 32;
@@ -121,7 +121,7 @@ export class FieldManager implements IFieldManager {
         bl: 3,
         br: 3,
       });
-      // Base pedestal
+      //base pedestal
       gfx.fillStyle(0xcfb35d, 0.35);
       gfx.fillRoundedRect(
         gy.x - stoneW / 2 - 4,
@@ -130,7 +130,7 @@ export class FieldManager implements IFieldManager {
         5,
         2,
       );
-      // Engraved cross inside tombstone
+      //engraved cross inside tombstone
       gfx.lineStyle(2, 0xcfb35d, 0.45);
       gfx.lineBetween(gy.x, topY + 9, gy.x, topY + 23);
       gfx.lineBetween(gy.x - 5, topY + 14, gy.x + 5, topY + 14);
@@ -286,7 +286,7 @@ export class FieldManager implements IFieldManager {
       (cardType === "SPELL" || cardType === "TRAP") && zoneType === "SPELL";
 
     if (!isMonsterValid && !isSupportValid) {
-      return { valid: false }; // Tipo incompatível com a zona
+      return { valid: false };
     }
 
     //mana cost validation

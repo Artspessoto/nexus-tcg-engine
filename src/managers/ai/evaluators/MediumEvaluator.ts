@@ -127,7 +127,7 @@ export class MediumEvaluator extends BaseEvaluator {
 
     if (playerMonsters.length === 0) return null;
 
-    // Ready NPC best attacker
+    //npc best attacker
     const readyNpcAttackers = npcMonsters.filter(
       (m) => !m.isFaceDown && m.isAtkMode && !m.hasAttacked,
     );
@@ -152,7 +152,7 @@ export class MediumEvaluator extends BaseEvaluator {
       (effect.type === "DESTROY" || effect.type === "BOUNCE") &&
       effect.targetType?.includes("MONSTER")
     ) {
-      // 1. Prioritize face-up TAUNT blocking a lethal line
+      //1. Prioritize face-up TAUNT blocking a lethal line
       const tauntBlocker = sortedEnemies.find(
         (m) => !m.isFaceDown && m.getCardData().passive?.includes("TAUNT"),
       );
@@ -167,7 +167,7 @@ export class MediumEvaluator extends BaseEvaluator {
         }
       }
 
-      // 2. Prioritize invincible monsters (with LIFESTEAL tie-break)
+      //2. Prioritize invincible monsters (with LIFESTEAL tie-break)
       const invincibles = FieldAnalyzer.getInvincibleMonsters(
         this.context,
         "PLAYER",
@@ -186,12 +186,12 @@ export class MediumEvaluator extends BaseEvaluator {
       if (this.isFirstTurn() || npcMaxAtk === 0) return null;
 
       for (const target of sortedEnemies) {
-        // NPC with advantage and strong monster in field (proactive flip on face-down)
+        //NPC with advantage and strong monster in field (proactive flip on face-down)
         if (target.isFaceDown && advantage.isWinning && npcMaxAtk >= 55) {
           return target;
         }
 
-        // Enemy monster strong in attack, weak in def -> flip to DEF to destroy it
+        //enemy monster strong in attack, weak in def -> flip to DEF to destroy it
         if (
           target.isAtkMode &&
           !target.isFaceDown &&
@@ -201,7 +201,7 @@ export class MediumEvaluator extends BaseEvaluator {
           return target;
         }
 
-        // Enemy monster strong in def, weak in atk -> flip to ATK to destroy it
+        //enemy monster strong in def, weak in atk -> flip to ATK to destroy it
         if (
           target.isDefMode &&
           !target.isFaceDown &&
@@ -212,11 +212,11 @@ export class MediumEvaluator extends BaseEvaluator {
         }
       }
 
-      // Explicit null prevents falling through and wasting CHANGE_POS on unkillable targets
+      //explicit null prevents falling through and wasting CHANGE_POS on unkillable targets
       return null;
     }
 
-    // Filter monsters for NERF_ATK / NERF_DEF
+    //filter monsters for NERF_ATK / NERF_DEF
     const candidates =
       effect.type === "NERF_ATK"
         ? sortedEnemies.filter((m) => !m.isFaceDown && m.isAtkMode)
@@ -226,7 +226,7 @@ export class MediumEvaluator extends BaseEvaluator {
 
     if (candidates.length === 0) return null;
 
-    // 1. Prefer target where nerf flips combat from loss/draw into a win
+    //1. Prefer target where nerf flips combat from loss/draw into a win
     for (const target of candidates) {
       const targetPowerStat = getEffectiveStat(target);
       if (
@@ -237,7 +237,7 @@ export class MediumEvaluator extends BaseEvaluator {
       }
     }
 
-    // 2. For NERF_ATK, allow targeting a weaker enemy ONLY if it unlocks lethal LP damage
+    //2. For NERF_ATK, allow targeting a weaker enemy ONLY if it unlocks lethal LP damage
     if (effect.type === "NERF_ATK" && npcMaxAtk > 0) {
       for (const target of candidates) {
         const enemyAtk = target.getCardData().atk || 0;
@@ -259,7 +259,7 @@ export class MediumEvaluator extends BaseEvaluator {
 
   private getDefensiveTarget(npcMonsters: Card[], effect: CardEffect) {
     if (effect.type === "BOOST_DEF") {
-      // AI knows its own monsters set in DEF mode (which enter face-down by game rules)
+      //AI knows its own monsters set in DEF mode (which enter face-down by game rules)
       const defMonsters = npcMonsters.filter((m) => m.isDefMode);
       if (defMonsters.length === 0) return null;
       return [...defMonsters].sort(
@@ -340,7 +340,7 @@ export class MediumEvaluator extends BaseEvaluator {
       monsterStat,
     );
 
-    // Passive bonuses on summon
+    //paassive bonuses on summon
     if (cardData.passive?.includes("TAUNT") && monsterStat === "DEF") {
       actionScore += snapshot.advantage.isThreatened ? 20 : 10;
     }
@@ -352,7 +352,7 @@ export class MediumEvaluator extends BaseEvaluator {
       actionScore += 15;
     }
 
-    // Open-board pressure & lethal check (Turn 2+)
+    //open-board pressure & lethal check (Turn 2+)
     if (
       monsterStat === "ATK" &&
       !this.isFirstTurn() &&
@@ -419,7 +419,7 @@ export class MediumEvaluator extends BaseEvaluator {
         !this.isFirstTurn() &&
         snapshot.playerMonsters.length > 0
       ) {
-        // Account for the summoned monster itself (e.g., BARD 32 ATK flipping BANDIT_ARCHER 52/20)
+        //account for the summoned monster itself (e.g., BARD 32 ATK flipping BANDIT_ARCHER 52/20)
         const selfAtk = cardData.atk || 0;
         const canSelfKillAfterSwap = snapshot.playerMonsters.some((enemy) => {
           if (enemy.isFaceDown) return false;
@@ -460,7 +460,7 @@ export class MediumEvaluator extends BaseEvaluator {
 
     if (currentMana <= 0 || npcMonsters.length === 0) return 0;
 
-    // Never hold back mana when pushing for lethal / critical LP range
+    //never hold back mana when pushing for lethal / critical LP range
     if (playerLP <= LAYOUT_CONFIG.GAME_STATE.BASE_LP / 3) return 0;
 
     const ratio = data.manaCost / currentMana;
@@ -470,7 +470,7 @@ export class MediumEvaluator extends BaseEvaluator {
 
     const isSafe = !advantage.isThreatened || synergies.hasKillTraps;
 
-    // Light mana conservation only when safe — never double-penalize strong 2nd monster development
+    //light mana conservation only when safe — never double-penalize strong 2nd monster development
     if (isSafe) {
       const nextTurnGoal = npcHandCards.find((c) => {
         const cost = c.getCardData().manaCost;
@@ -480,7 +480,7 @@ export class MediumEvaluator extends BaseEvaluator {
       if (nextTurnGoal && remainingMana + 2 < nextTurnGoal.getCardData().manaCost) {
         const goalAtk = nextTurnGoal.getCardData().atk || 0;
         const currentAtk = data.atk || 0;
-        // Save mana for a significantly stronger card next turn, especially when board already has presence
+        //save mana for a significantly stronger card next turn, especially when board already has presence
         if (goalAtk >= currentAtk + 15 || npcMonsters.length >= 2) {
           value -= 20;
         }
@@ -577,7 +577,7 @@ export class MediumEvaluator extends BaseEvaluator {
 
       if (isSolidDefense) return 40;
 
-      // Against PIERCING enemies, a low-DEF monster still leaks damage to LP
+      //against PIERCING enemies, a low-DEF monster still leaks damage to LP
       if (enemyHasPiercing && strongestEnemyAtk - def >= snapshot.npcLP) {
         return -30;
       }
@@ -602,7 +602,7 @@ export class MediumEvaluator extends BaseEvaluator {
     const cardData = card.getCardData();
     let finalScore = 0;
 
-    // Only consider bait if a kill trap is ALREADY set on field and it's not Turn 1
+    //only consider bait if a kill trap is ALREADY set on field and it's not Turn 1
     if (
       !this.isFirstTurn() &&
       synergies.hasKillTraps &&
@@ -636,7 +636,7 @@ export class MediumEvaluator extends BaseEvaluator {
       ? enemyAtk
       : enemyDef;
 
-    // synergy with buffs and nerfs (atk) — only if AI can afford the combo after summoning
+    //synergy with buffs and nerfs (atk) — only if AI can afford the combo after summoning
     const affordableAtkMods = synergies.atkModifiers.filter((m) => {
       if (!canAffordSupport(m)) return false;
       const modType = m.getCardData().effects?.type;
@@ -685,7 +685,7 @@ export class MediumEvaluator extends BaseEvaluator {
       return baseTrapSet + firstTurnTrapBonus - cardCost + handRelief;
     }
 
-    // No Battle Phase on Turn 1: avoid wasting offensive ATK buffs before combat is possible
+    //no battle phase on turn 1: avoid wasting offensive ATK buffs before combat is possible
     if (this.isFirstTurn() && effect.type === "BOOST_ATK") {
       return 0;
     }
@@ -730,13 +730,13 @@ export class MediumEvaluator extends BaseEvaluator {
     const hasPiercing = attackerData.passive?.includes("PIERCING") ?? false;
     const needsHeal = snapshot.npcLP < LAYOUT_CONFIG.GAME_STATE.BASE_LP;
 
-    // Direct attack
+    //direct attack
     if (!target) {
       if (attackerValue >= snapshot.playerLP) {
         return AI_CONFIG.SCORES.LETHAL_BURN;
       }
       const hasUnknownSupports = snapshot.playerSupports.length > 0;
-      // Probe backrow with smaller attackers first; otherwise favor stronger attackers / LIFESTEAL
+      //probe backrow with smaller attackers first; otherwise favor stronger attackers / LIFESTEAL
       const orderAdjustment = hasUnknownSupports
         ? -attackerValue * 0.3
         : attackerValue * 0.2;
@@ -753,7 +753,7 @@ export class MediumEvaluator extends BaseEvaluator {
       : (targetData.def ?? 0);
     const targetValue = (target.isAtkMode ? targetData.atk : targetDef) ?? 0;
 
-    // Lethal attack check: NEVER penalize lethal damage as overkill
+    //lethal attack check: NEVER penalize lethal damage as overkill
     const expectedLPDamage = target.isFaceDown
       ? 0
       : target.isAtkMode
@@ -766,7 +766,7 @@ export class MediumEvaluator extends BaseEvaluator {
       return AI_CONFIG.SCORES.LETHAL_BURN;
     }
 
-    // Probing face-down monsters: only probe with attackers that beat ASSUMED_DEF
+    //probing face-down monsters: only probe with attackers that beat ASSUMED_DEF
     if (target.isFaceDown) {
       if (attackerValue <= ASSUMED_DEF_WHEN_IS_FACEDOWN) {
         return -50;
@@ -798,18 +798,18 @@ export class MediumEvaluator extends BaseEvaluator {
     );
     const trapFear = hasUnknownSupports && attackerValue >= 55 ? -40 : 0;
 
-    // Winning attack (atk > atk || atk > def)
+    //winning attack (atk > atk || atk > def)
     if (attackerValue > targetValue) {
       let score = 200;
       const statDiff = attackerValue - targetValue;
 
       if (!target.isAtkMode && !hasPiercing) {
-        // Against DEF (no piercing): use the SMALLEST attacker that still destroys it,
-        // saving bigger attackers for direct LP damage or higher-stat threats
+        //against DEF (no piercing): use the SMALLEST attacker that still destroys it,
+        //saving bigger attackers for direct LP damage or higher-stat threats
         score -= Math.min(60, statDiff * 1.2);
       } else {
-        // Against ATK (or PIERCING into DEF): prioritize removing the strongest killable threat
-        // and prefer efficient attacker pairing so smaller allies aren't left stranded
+        //against ATK (or PIERCING into DEF): prioritize removing the strongest killable threat
+        //and prefer efficient attacker pairing so smaller allies aren't left stranded
         score += targetValue * 0.5;
         if (!(hasLifesteal && needsHeal)) {
           score -= Math.min(35, statDiff * 0.3);
@@ -829,7 +829,7 @@ export class MediumEvaluator extends BaseEvaluator {
       return score + trapFear;
     }
 
-    // Equal 1x1 trade (Traps CANNOT trigger during AI's own attack declaration!)
+    //equal 1x1 trade (Traps CANNOT trigger during AI's own attack declaration!)
     else if (attackerValue === targetValue) {
       if (target.isDefMode) {
         return -50;
@@ -839,7 +839,7 @@ export class MediumEvaluator extends BaseEvaluator {
         return -90;
       }
 
-      // Kamikaze check: never trade away the last monster if it exposes AI to lethal next turn
+      //kamikaze check: never trade away the last monster if it exposes AI to lethal next turn
       const otherEnemies = snapshot.playerMonsters.filter((m) => m !== target);
       const otherEnemiesAtk = otherEnemies.reduce(
         (sum, m) =>
@@ -913,7 +913,7 @@ export class MediumEvaluator extends BaseEvaluator {
     const def = cardData.def || 0;
     const hasProtection = snapshot.synergies.protectionCards.length > 0;
 
-    // On Turn 1 there is no Battle Phase: favor solid defenders and avoid exposing fragile ATK monsters
+    //on turn 1 there is no battle phase: favor solid defenders and avoid exposing fragile ATK monsters
     if (mode === "DEF" && !isOnSummon && def >= 30) {
       return 15;
     }

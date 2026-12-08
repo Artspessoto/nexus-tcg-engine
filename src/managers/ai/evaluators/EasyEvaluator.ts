@@ -247,7 +247,7 @@ export class EasyEvaluator extends BaseEvaluator {
     if (attackerAtk > targetValue) {
       return 100 + (attackerAtk - targetValue);
     }
-    // equal 1x1
+    //equal 1x1
     else if (attackerAtk == targetValue) {
       return 60;
     }

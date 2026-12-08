@@ -288,7 +288,7 @@ export abstract class BaseStrategy implements IAIStrategy {
       });
     }
 
-    // Eligible NEXT_TURN effect monsters on field can also respond to player attacks
+    //eligible NEXT_TURN effect monsters on field can also respond to player attacks
     const validMonsters = FieldAnalyzer.getValidFieldCards(
       snapshot.npcMonsters,
     );

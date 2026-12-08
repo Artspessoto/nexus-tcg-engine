@@ -197,7 +197,7 @@ export class FieldAnalyzer {
       context.field.monsterSlots.PLAYER,
     );
 
-    // AI knows the DEF of its own monsters even when set face-down in DEF mode
+    //AI knows the DEF of its own monsters even when set face-down in DEF mode
     const npcDef = npcMonsters.reduce(
       (max, card) => Math.max(max, card.getCardData().def || 0),
       0,
@@ -246,8 +246,8 @@ export class FieldAnalyzer {
       context.field.monsterSlots.PLAYER,
     );
 
-    // equal monsters atk x atk (destroy both => NPC and player lost 1)
-    // equal monsters atk x def (destroy attacker => NPC lost 1)
+    //equal monsters atk x atk (destroy both => NPC and player lost 1)
+    //equal monsters atk x def (destroy attacker => NPC lost 1)
     const npcCountAfter = npcMonsters.length - 1;
     const playerCountAfter = isTargetInDefense
       ? playerMonsters.length

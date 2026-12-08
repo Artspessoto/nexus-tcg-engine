@@ -39,7 +39,7 @@ export class MediumStrategy extends BaseStrategy {
         c.getCardData().effects?.type || "",
       );
 
-    // Only count traps already set on the field and ready to trigger (never traps still in hand)
+    //only count traps already set on the field and ready to trigger (never traps still in hand)
     const hasKillTraps = npcSupports.some(
       (c) =>
         c.getType() === "TRAP" &&
@@ -48,7 +48,7 @@ export class MediumStrategy extends BaseStrategy {
         isKillTrapEffect(c),
     );
 
-    // Only available proactive effects on Main Phase
+    //only available proactive effects on Main Phase
     const usableMainPhaseEffects = [
       ...hand,
       ...npcMonsters,
@@ -77,7 +77,7 @@ export class MediumStrategy extends BaseStrategy {
       return false;
     });
 
-    // Protection on field: ready set defensive traps OR face-up allied TAUNT monsters
+    //protection on field: ready set defensive traps OR face-up allied TAUNT monsters
     const setDefensiveTraps = npcSupports.filter(
       (c) =>
         c.getType() === "TRAP" &&
@@ -257,13 +257,13 @@ export class MediumStrategy extends BaseStrategy {
 
     switch (effect.type) {
       case "GAIN_MANA":
-        // Always play 0-cost mana ramp before spending mana on other cards
+        //always play 0-cost mana ramp before spending mana on other cards
         return 25;
       case "DRAW_CARD": {
         const drawCount = effect.value || 1;
         const manaAfterDraw =
           snapshot.currentMana - move.card.getCardData().manaCost;
-        // Prioritize 2+ card draw early if mana remains; never let 1-card cycle hijack monster summons
+        //prioritize 2+ card draw early if mana remains; never let 1-card cycle hijack monster summons
         return drawCount >= 2 && manaAfterDraw >= 2 ? 15 : -8;
       }
       case "DESTROY":
@@ -291,14 +291,14 @@ export class MediumStrategy extends BaseStrategy {
 
     if (isTrapCard && !hasWaited) return;
 
-    // Never activate defensive BOOST_DEF traps (e.g., IRON_BARRIER) proactively in Main Phase
+    //never activate defensive BOOST_DEF traps (e.g., IRON_BARRIER) proactively in Main Phase
     if (isTrapCard && effect.type === "BOOST_DEF") return;
 
     const target = this.evaluator.getBestTarget(effect, snapshot);
 
     if (EFFECTS_REQUIRING_TARGET.includes(effect.type) && !target) return;
 
-    // Proactive Trap activation in Main Phase: only in truly critical/game-changing windows
+    //proactive Trap activation in Main Phase: only in truly critical/game-changing windows
     if (
       isTrapCard &&
       !this.isCriticalProactiveTrapWindow(target, snapshot)
@@ -319,7 +319,7 @@ export class MediumStrategy extends BaseStrategy {
   ): boolean {
     if (this.context.gameState.currentTurn === 1 || !target) return false;
 
-    // 1. Removing an invincible high-ATK threat that NPC cannot clear in combat
+    //1. Removing an invincible high-ATK threat that NPC cannot clear in combat
     const invincibles = FieldAnalyzer.getInvincibleMonsters(
       this.context,
       "PLAYER",
@@ -330,7 +330,7 @@ export class MediumStrategy extends BaseStrategy {
 
     if (isHighThreatInvincible) return true;
 
-    // 2. Removing/debuffing the target opens lethal or near-lethal damage (leaves player <= 50 LP)
+    //2. Removing/debuffing the target opens lethal or near-lethal damage (leaves player <= 50 LP)
     const readyAttackers = snapshot.npcMonsters.filter(
       (m) => !m.isFaceDown && m.isAtkMode && !m.hasAttacked,
     );
@@ -442,7 +442,7 @@ export class MediumStrategy extends BaseStrategy {
         });
       }
     } else {
-      // Never flip DEF -> ATK on Turn 1 (no Battle Phase)
+      //never flip DEF -> ATK on Turn 1 (no Battle Phase)
       if (currentTurn === 1) return;
 
       const hasSafeAttack =
@@ -450,8 +450,8 @@ export class MediumStrategy extends BaseStrategy {
           ? myAtk >= 30 || myAtk >= snapshot.playerLP
           : myAtk > enemyEffectiveStat;
 
-      // Flip face-down NEXT_TURN effect monster when its ability has high immediate value
-      // (e.g., DARKNESS_WIZARD bouncing an invincible threat, or VALKYRIE reviving a strong monster)
+      //flip face-down NEXT_TURN effect monster when its ability has high immediate value
+      //(e.g., DARKNESS_WIZARD bouncing an invincible threat, or VALKYRIE reviving a strong monster)
       let shouldFlipForEffect = false;
       const monsterEffect = monster.getCardData().effects;
       if (
@@ -516,14 +516,14 @@ export class MediumStrategy extends BaseStrategy {
     const isNormalSummon = overrideManaCost === undefined;
     const effect = monsterData.effects;
 
-    // ON_SUMMON monsters (effects only trigger when summoned in ATK mode)
+    //ON_SUMMON monsters (effects only trigger when summoned in ATK mode)
     if (isNormalSummon && effect?.trigger === "ON_SUMMON") {
-      // 1. Lethal burn ends the duel immediately
+      //1. Lethal burn ends the duel immediately
       if (effect.type === "BURN" && (effect.value || 0) >= data.playerLP) {
         return "ATK";
       }
 
-      // 2. Removal on summon clearing the threat
+      //2. Removal on summon clearing the threat
       if (
         (effect.type === "DESTROY" || effect.type === "BOUNCE") &&
         effect.targetType?.includes("MONSTER") &&
@@ -543,7 +543,7 @@ export class MediumStrategy extends BaseStrategy {
         }
       }
 
-      // 3. Position change on summon (e.g., BARD): summon in ATK when it unlocks a kill
+      //3. Position change on summon (e.g., BARD): summon in ATK when it unlocks a kill
       if (effect.type === "CHANGE_POS" && currentTurn > 1 && strongestEnemy) {
         const readyBestAtk = Math.max(
           atk,
@@ -559,13 +559,13 @@ export class MediumStrategy extends BaseStrategy {
         }
       }
 
-      // 4. Vulnerable / defensive ON_SUMMON (PRIESTESS, APPRENTICE_WIZARD, PIED_PIPER_RAT):
-      // Only expose in ATK when protected (TAUNT ally or ready Trap), critical heal is needed, or board is safe
+      //4. Vulnerable / defensive ON_SUMMON (PRIESTESS, APPRENTICE_WIZARD, PIED_PIPER_RAT):
+      //only expose in ATK when protected (TAUNT ally or ready Trap), critical heal is needed, or board is safe
       if (effect.type === "HEAL" || effect.type === "DRAW_CARD") {
         if (effect.type === "DRAW_CARD") {
           const drawCount = effect.value || 1;
           const remainingDeck = this.context.gameState.getDeckCount(this.side);
-          // Summoning in ATK triggers mandatory ON_SUMMON draw -> place in DEF to avoid Deck Out
+          //summoning in ATK triggers mandatory ON_SUMMON draw -> place in DEF to avoid Deck Out
           if (
             remainingDeck < drawCount ||
             (remainingDeck === drawCount && data.npcLP > 100)
@@ -603,14 +603,14 @@ export class MediumStrategy extends BaseStrategy {
       }
     }
 
-    // Turn 1 (no Battle Phase): prefer DEF for defensive or low-ATK monsters
+    //turn 1 (no Battle Phase): prefer DEF for defensive or low-ATK monsters
     if (currentTurn === 1) {
       if (isTauntMonster || def > atk) return "DEF";
       if (atk < 35 && !hasProtection) return "DEF";
       return "ATK";
     }
 
-    // Taunt tanks (e.g., IRON_SENTINEL 40/55) should defend unless cleanly winning combat
+    //taunt tanks (e.g., IRON_SENTINEL 40/55) should defend unless cleanly winning combat
     if (isTauntMonster && def > atk) {
       if (
         playerMonsters.length === 0 &&
@@ -623,7 +623,7 @@ export class MediumStrategy extends BaseStrategy {
       }
     }
 
-    // Defensive-profile monsters (DEF >= ATK + 10) default to DEF unless clearing a target safely
+    //defensive-profile monsters (DEF >= ATK + 10) default to DEF unless clearing a target safely
     if (isDefensiveProfile) {
       if (playerMonsters.length === 0 && atk >= data.playerLP) return "ATK";
       if (
@@ -667,13 +667,13 @@ export class MediumStrategy extends BaseStrategy {
     snapshot: FieldSnapshot,
     monsterToCheck: Card,
   ): boolean {
-    // No Battle Phase on Turn 1 -> never commit to ATK for a combat trick
+    //no Battle Phase on Turn 1 -> never commit to ATK for a combat trick
     if (this.context.gameState.currentTurn === 1) return false;
 
     const { atkModifiers } = snapshot.synergies;
     const hand = this.context.getHand(this.side).hand;
 
-    // Must clear the actual primary threat (or face-up TAUNT blocker), not just a weak side monster
+    //must clear the actual primary threat (or face-up TAUNT blocker), not just a weak side monster
     const tauntEnemies = snapshot.playerMonsters.filter(
       (m) => !m.isFaceDown && m.getCardData().passive?.includes("TAUNT"),
     );
@@ -716,7 +716,7 @@ export class MediumStrategy extends BaseStrategy {
           if (result.isGameChanger) return true;
         }
       } else {
-        // NERF_ATK only works on face-up ATK-mode threats
+        //NERF_ATK only works on face-up ATK-mode threats
         if (!mainThreat.isAtkMode) continue;
         if (myAtk <= threatStat && myAtk > threatStat - effectValue) {
           return true;

@@ -65,7 +65,7 @@ export class CombatScorer extends BaseScorer {
         return AI_CONFIG.SCORES.GAME_CHANGER;
       }
 
-      // Piercing lethal prevention even if defender still falls
+      //piercing lethal prevention even if defender still falls
       const hasPiercing =
         target.getCardData().passive?.includes("PIERCING") ?? false;
       if (
@@ -80,7 +80,7 @@ export class CombatScorer extends BaseScorer {
       return 0;
     }
 
-    // No Battle Phase on Turn 1: avoid wasting offensive ATK shifts
+    //no Battle Phase on Turn 1: avoid wasting offensive ATK shifts
     if (this.context.gameState.currentTurn === 1) return 0;
 
     const analysis = EffectAnalyzer.analyzeSpecificAtkShift(
@@ -99,7 +99,7 @@ export class CombatScorer extends BaseScorer {
       return score;
     }
 
-    // Already wins combat: only spend buff/debuff if it secures LETHAL LP damage
+    //already wins combat: only spend buff/debuff if it secures LETHAL LP damage
     if (analysis.alreadyWins && analysis.extraDamageToLP > 0) {
       let projectedDamage = 0;
 
@@ -137,7 +137,7 @@ export class CombatScorer extends BaseScorer {
       }
     }
 
-    // Doesn't change combat outcome or deliver lethal -> save card
+    //doesn't change combat outcome or deliver lethal -> save card
     return 0;
   }
 
@@ -151,7 +151,7 @@ export class CombatScorer extends BaseScorer {
     const isBuff = effect.type === "BOOST_DEF";
 
     if (isBuff) {
-      // Combat reaction (e.g., IRON_BARRIER Trap during player attack)
+      //combat reaction (e.g., IRON_BARRIER Trap during player attack)
       const currentAttacker = this.context.combat.currentAttacker;
       if (currentAttacker) {
         const defender = this.context.combat.currentTarget;
@@ -165,7 +165,7 @@ export class CombatScorer extends BaseScorer {
           return AI_CONFIG.SCORES.GAME_CHANGER + (boostedDef > attackerAtk ? 15 : 0);
         }
 
-        // Prevent lethal piercing damage
+        //prevent lethal piercing damage
         const hasPiercing =
           currentAttacker.getCardData().passive?.includes("PIERCING") ?? false;
         if (
@@ -179,7 +179,7 @@ export class CombatScorer extends BaseScorer {
         return 0;
       }
 
-      // Main phase BOOST_DEF: only buff own monsters that are actually in DEF mode
+      //main phase BOOST_DEF: only buff own monsters that are actually in DEF mode
       if (target.owner !== this.side || !target.isDefMode) return 0;
 
       const enemyMaxAtk =
@@ -217,7 +217,7 @@ export class CombatScorer extends BaseScorer {
       return 0;
     }
 
-    // NERF_DEF: no battle on Turn 1; target must be enemy monster in DEF mode
+    //NERF_DEF: no battle on Turn 1; target must be enemy monster in DEF mode
     if (this.context.gameState.currentTurn === 1) return 0;
     if (target.owner === this.side || !target.isDefMode) return 0;
 
@@ -242,7 +242,7 @@ export class CombatScorer extends BaseScorer {
   ): number {
     if (!target || target.owner === this.side) return 0;
 
-    // Combat reaction (e.g., APPRENTICE_WARRIOR flipping attacker to DEF cancels attack!)
+    //combat reaction (e.g., APPRENTICE_WARRIOR flipping attacker to DEF cancels attack!)
     if (this.context.combat.currentAttacker === target) {
       const attackerAtk = target.getCardData().atk || 0;
       const defender = this.context.combat.currentTarget;
@@ -263,7 +263,7 @@ export class CombatScorer extends BaseScorer {
       return isThreatening ? AI_CONFIG.SCORES.GAME_CHANGER : 0;
     }
 
-    // Main Phase CHANGE_POS: useless on Turn 1 (no Battle Phase)
+    //main Phase CHANGE_POS: useless on Turn 1 (no Battle Phase)
     if (this.context.gameState.currentTurn === 1) return 0;
 
     const npcBestAtk = this.getReadyNpcBestAtk(snapshot);
@@ -276,12 +276,12 @@ export class CombatScorer extends BaseScorer {
 
     const currentEnemyStat = target.isAtkMode ? targetAtk : targetDef;
 
-    // 1: NPC monster can already kill without changing position
+    //1: NPC monster can already kill without changing position
     if (!target.isFaceDown && npcBestAtk > currentEnemyStat) {
       return 0;
     }
 
-    // 2: NPC with advantage and strong attacker probing face-down
+    //2: NPC with advantage and strong attacker probing face-down
     if (
       target.isFaceDown &&
       advantage.isWinning &&
@@ -293,21 +293,21 @@ export class CombatScorer extends BaseScorer {
       );
     }
 
-    // 3: Enemy monster is strong in ATK, weak in DEF -> flip to DEF to kill it this turn
+    //3: Enemy monster is strong in ATK, weak in DEF -> flip to DEF to kill it this turn
     if (target.isAtkMode && npcBestAtk > targetDef) {
       return (
         AI_CONFIG.TACTICS.POS_CHANGE + AI_CONFIG.TACTICS.KILL_POTENTIAL + 20
       );
     }
 
-    // 4: Enemy monster is strong in DEF, weak in ATK -> flip to ATK to kill it this turn
+    //4: Enemy monster is strong in DEF, weak in ATK -> flip to ATK to kill it this turn
     if (target.isDefMode && !target.isFaceDown && npcBestAtk > targetAtk) {
       return (
         AI_CONFIG.TACTICS.POS_CHANGE + AI_CONFIG.TACTICS.KILL_POTENTIAL + 10
       );
     }
 
-    // Never waste CHANGE_POS in Main Phase if NPC cannot destroy the target afterward
+    //never waste CHANGE_POS in Main Phase if NPC cannot destroy the target afterward
     return 0;
   }
 }

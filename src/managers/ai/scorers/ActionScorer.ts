@@ -35,7 +35,7 @@ export class ActionScorer extends BaseScorer {
             !this.context.combat.currentTarget &&
             attackerAtk >= snapshot.npcLP;
 
-          // Prioritize permanent DESTROY over temporary CHANGE_POS against high-stat bosses
+          //prioritize permanent DESTROY over temporary CHANGE_POS against high-stat bosses
           if (attackerAtk >= 50 && attackerDef >= 45) {
             return AI_CONFIG.SCORES.GAME_CHANGER + 20;
           }
@@ -198,7 +198,7 @@ export class ActionScorer extends BaseScorer {
       score += 15;
     }
 
-    // Avoid bouncing value ON_SUMMON monsters back to opponent's hand unless preventing lethal
+    //avoid bouncing value ON_SUMMON monsters back to opponent's hand unless preventing lethal
     const targetEffect = target.getCardData().effects;
     const isValueOnSummon =
       !target.isFaceDown &&

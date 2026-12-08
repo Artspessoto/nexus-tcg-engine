@@ -184,11 +184,11 @@ export class CoinFlipModal extends Phaser.GameObjects.Container {
     this.coinGraphics.fillStyle(rimColor ?? (isHeads ? 0x996600 : 0x7a5200), 1);
     this.coinGraphics.fillCircle(0, 0, outerRadius);
 
-    // Main coin body
+    //main coin body
     this.coinGraphics.fillStyle(isHeads ? 0xffcc00 : 0xe6b800, 1);
     this.coinGraphics.fillCircle(0, 0, innerRadius + 4);
 
-    // Inner engraved ring
+    //inner engraved ring
     this.coinGraphics.lineStyle(3, 0xfff3b0, 0.9);
     this.coinGraphics.strokeCircle(0, 0, innerRadius - 3);
 
@@ -231,7 +231,7 @@ export class CoinFlipModal extends Phaser.GameObjects.Container {
     const singleFlipDuration = 140;
     const totalDuration = totalFlips * singleFlipDuration;
 
-    // Vertical toss arc synchronized with the horizontal spins
+    //vertical toss arc synchronized with the horizontal spins
     this.scene.tweens.add({
       targets: this.coinContainer,
       y: this.coinBaseY - 68,
@@ -282,7 +282,7 @@ export class CoinFlipModal extends Phaser.GameObjects.Container {
 
     this.renderCoinFace(result, isPlayerWinner ? 0x4dff4d : 0xff4d4d);
 
-    // Reuse BattleVfx golden spark burst at coin world position
+    //reuse BattleVfx golden spark burst at coin world position
     playHitSparkEffect(this.scene, this.x, this.y + this.coinBaseY);
 
     const { LIGHT } = ANIMATIONS.SHAKES;

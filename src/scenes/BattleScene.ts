@@ -137,7 +137,7 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
     );
     bg.setDisplaySize(SCREEN.WIDTH, SCREEN.HEIGHT).setDepth(DEPTHS.BACKGROUND);
 
-    // Light board dimmer to gently soften baked neon slot glow
+    //light board dimmer to gently soften baked neon slot glow
     this.add
       .rectangle(
         SCREEN.CENTER_X,

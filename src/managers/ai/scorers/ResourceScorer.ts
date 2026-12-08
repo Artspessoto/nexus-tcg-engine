@@ -14,7 +14,7 @@ export class ResourceScorer extends BaseScorer {
 
     if (burn.isLethal) return AI_CONFIG.SCORES.LETHAL_BURN;
 
-    // Combined lethal: burn + ready direct attackers finish the opponent this turn
+    //combined lethal: burn + ready direct attackers finish the opponent this turn
     if (
       snapshot &&
       this.context.gameState.currentTurn > 1 &&
@@ -51,19 +51,19 @@ export class ResourceScorer extends BaseScorer {
 
   public scoreDrawEffect(value: number = 1): number {
     const remainingDeck = this.context.gameState.getDeckCount(this.side);
-    // Never draw when deck does not have enough cards (prevents immediate Deck Out)
+    //never draw when deck does not have enough cards (prevents immediate Deck Out)
     if (remainingDeck < value) return 0;
 
     const handSpace = EffectAnalyzer.analyzeCardUrgency(this.context);
     if (handSpace <= 0) return 0;
 
-    // Avoid emptying the deck to 0 (which guarantees Deck Out on next turn's Draw Phase)
-    // unless AI is at critical LP and needs answers immediately
+    //avoid emptying the deck to 0 (which guarantees Deck Out on next turn's Draw Phase)
+    //unless AI is at critical LP and needs answers immediately
     if (remainingDeck === value && this.context.gameState.getHP(this.side) > 100) {
       return 0;
     }
 
-    // 2+ card draw (e.g., POT_OF_LUCK, PIED_PIPER_RAT) generates true card advantage
+    //2+ card draw (e.g., POT_OF_LUCK, PIED_PIPER_RAT) generates true card advantage
     if (value >= 2) {
       if (handSpace < 2) {
         return AI_CONFIG.TACTICS.DRAW_URGENCY;
@@ -71,7 +71,7 @@ export class ResourceScorer extends BaseScorer {
       return handSpace * AI_CONFIG.TACTICS.DRAW_URGENCY;
     }
 
-    // 1-card draw (DRAW_CARD spell) is neutral cycling: lower priority than core plays
+    //1-card draw (DRAW_CARD spell) is neutral cycling: lower priority than core plays
     return Math.min(handSpace, 3) * 10;
   }
 

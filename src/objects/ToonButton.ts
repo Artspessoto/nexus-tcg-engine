@@ -213,27 +213,27 @@ export class ToonButton extends Phaser.GameObjects.Container {
     const bevelDepth = Math.max(4, Math.min(6, Math.round(h * 0.1)));
     const pressY = pressed ? Math.ceil(bevelDepth * 0.5) : 0;
 
-    // Drop shadow
+    //drop shadow
     this.bg.fillStyle(0x000000, 0.42 * alpha);
     this.bg.fillRoundedRect(-halfW, -halfH + 4, w, h, radius);
 
-    // 3D bottom lip (darker shade of button fill)
+    //3d bottom lip (darker shade of button fill)
     const lipColor = adjustHexColor(color, 0.58);
     this.bg.fillStyle(lipColor, alpha);
     this.bg.fillRoundedRect(-halfW, -halfH + pressY, w, h - pressY, radius);
 
-    // Main raised face (clean flat 3D, no glossy stripe)
+    //main raised face (clean flat 3D, no glossy stripe)
     const faceHeight = Math.max(8, h - bevelDepth);
     this.bg.fillStyle(color, alpha);
     this.bg.fillRoundedRect(-halfW, -halfH + pressY, w, faceHeight, radius);
 
-    // Outer dark contour when border itself is bright/metallic
+    //outer dark contour when border itself is bright/metallic
     if (borderColor !== 0x000000 && borderColor !== 0x1a1205) {
       this.bg.lineStyle(borderWidth + 2, 0x0c0907, 0.85 * alpha);
       this.bg.strokeRoundedRect(-halfW, -halfH + pressY, w, h - pressY, radius);
     }
 
-    // Main toon border
+    //main toon border
     this.bg.lineStyle(borderWidth, borderColor, alpha);
     this.bg.strokeRoundedRect(-halfW, -halfH + pressY, w, h - pressY, radius);
   }

@@ -6,7 +6,7 @@ import { CombatScorer } from "../CombatScorer";
 
 export class EasyCombatScorer extends CombatScorer {
   //always buff/nerf the strongest monster, ignores if target is good
-  // dont check target position before buff
+  //dont check target position before buff
   public override scoreAtkShift(
     effect: NumericEffect,
     snapshot: FieldSnapshot,

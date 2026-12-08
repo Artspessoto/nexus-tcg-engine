@@ -102,7 +102,7 @@ export class EffectAnalyzer {
     };
   }
 
-  // boost or nerf priority
+  //boost or nerf priority
   public static analyzeCombatStatShiftPotential(
     context: IBattleContext,
     value: number,
@@ -113,7 +113,7 @@ export class EffectAnalyzer {
   ): BuffAnalysis {
     const playerMonsters = context.field.monsterSlots.PLAYER;
 
-    // targets by AI level
+    //targets by AI level
     const targets =
       targetSelection === "STRONGEST"
         ? [FieldAnalyzer.getStrongestMonsterTarget(playerMonsters)].filter(
@@ -139,7 +139,7 @@ export class EffectAnalyzer {
     let canChangeAdvantage = false;
     let highestValueMet = 0;
 
-    // verify all ai monsters have game change against player monsters
+    //verify all ai monsters have game change against player monsters
     for (const myMonster of myOptions) {
       const myStat =
         statType === "atk"
