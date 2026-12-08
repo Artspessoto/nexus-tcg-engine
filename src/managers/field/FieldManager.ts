@@ -101,39 +101,13 @@ export class FieldManager implements IFieldManager {
         gfx.fillCircle(pos.x, pos.y, 3);
       });
 
-      //graveyard tombstone emblem so left slots are immediately recognizable
+      //graveyard soul emblem so left slots are immediately recognizable
       const gy = FIELD[side].GRAVEYARD;
-      const stoneW = 28;
-      const stoneH = 32;
-      const topY = gy.y - stoneH / 2;
-
-      gfx.fillStyle(0xcfb35d, 0.16);
-      gfx.fillRoundedRect(gy.x - stoneW / 2, topY, stoneW, stoneH, {
-        tl: 14,
-        tr: 14,
-        bl: 3,
-        br: 3,
-      });
-      gfx.lineStyle(2, 0xcfb35d, 0.42);
-      gfx.strokeRoundedRect(gy.x - stoneW / 2, topY, stoneW, stoneH, {
-        tl: 14,
-        tr: 14,
-        bl: 3,
-        br: 3,
-      });
-      //base pedestal
-      gfx.fillStyle(0xcfb35d, 0.35);
-      gfx.fillRoundedRect(
-        gy.x - stoneW / 2 - 4,
-        topY + stoneH - 3,
-        stoneW + 8,
-        5,
-        2,
-      );
-      //engraved cross inside tombstone
-      gfx.lineStyle(2, 0xcfb35d, 0.45);
-      gfx.lineBetween(gy.x, topY + 9, gy.x, topY + 23);
-      gfx.lineBetween(gy.x - 5, topY + 14, gy.x + 5, topY + 14);
+      this.context.add
+        .image(gy.x, gy.y, "soul")
+        .setDisplaySize(38, 38)
+        .setAlpha(0.38)
+        .setDepth(emblemDepth);
     });
   }
 

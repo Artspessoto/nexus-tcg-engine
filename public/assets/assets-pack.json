@@ -17,6 +17,11 @@
         "url": "assets/battle/icons/round-shield.svg"
       },
       {
+        "type": "image",
+        "key": "soul",
+        "url": "assets/battle/icons/soul.svg"
+      },
+      {
         "type": "atlas",
         "key": "battle_ui",
         "textureURL": "assets/battle/texture.png",
