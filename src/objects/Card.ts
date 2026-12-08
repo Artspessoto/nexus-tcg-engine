@@ -1,21 +1,22 @@
 import Phaser, { Scene } from "phaser";
-import type { GameSide } from "../types/GameTypes";
+import type { DefaultMode, GameSide } from "../types/GameTypes";
 import { CARD_CONFIG } from "../constants/CardConfig";
-import type { CardLocation, CardData, CardType } from "../types/CardTypes";
+import type {
+  CardLocation,
+  CardData,
+  CardType,
+  PassiveEffect,
+} from "../types/CardTypes";
 import { EventBus } from "../events/EventBus";
 import { GameEvent } from "../events/GameEvents";
 import { THEME_CONFIG } from "../constants/ThemeConfig";
 import { LanguageManager } from "../managers/language/LanguageManager";
+import { Logger } from "../utils/Logger";
+import type { ICardModel } from "../interfaces/ICardModel";
+import { CardModel } from "../domain/CardModel";
 
 export class Card extends Phaser.GameObjects.Container {
-  //obj control
-  public location: CardLocation = "DECK"; //card initial location
-  public readonly originalOwner: GameSide; //real owner of card
-  public owner: GameSide; //card controller
-  public hasAttacked: boolean = false; //attack controller
-  public hasActivatedEffect: boolean = false; //effect controller
-  public setTurn: number = -1;
-  public hasChangedPosition: boolean = false;
+  public readonly model: ICardModel;
 
   private frame!: Phaser.GameObjects.Image;
   private cardImage?: Phaser.GameObjects.Image;
@@ -30,11 +31,6 @@ export class Card extends Phaser.GameObjects.Container {
   private fieldAtkText?: Phaser.GameObjects.Text;
   private fieldDefText?: Phaser.GameObjects.Text;
   private fieldManaText?: Phaser.GameObjects.Text;
-
-  private _isFaceDown: boolean = false;
-  private baseData: CardData;
-  private currentData: CardData;
-  public cardType: CardType;
 
   //attack and target glow animation
   private isHighlighted: boolean = false;
@@ -54,16 +50,10 @@ export class Card extends Phaser.GameObjects.Container {
     originalOwner: GameSide,
   ) {
     super(scene, x, y);
-    this.owner = owner;
-    this.originalOwner = originalOwner;
-
-    this.currentData = { ...data };
-    this.baseData = { ...data };
+    this.model = new CardModel(data, owner, originalOwner);
 
     const width = data.width ?? CARD_CONFIG.WIDTH;
     const height = data.height ?? CARD_CONFIG.HEIGHT;
-
-    this.cardType = data.type;
 
     this.setupContainer();
     this.setFrame(width, height);
@@ -74,6 +64,60 @@ export class Card extends Phaser.GameObjects.Container {
     this.setSize(width, height);
     this.setInteractive({ useHandCursor: true, draggable: false });
     scene.add.existing(this);
+  }
+
+  //runtime state
+  public get location(): CardLocation {
+    return this.model.location;
+  }
+  public set location(value: CardLocation) {
+    this.model.location = value;
+  }
+
+  public get originalOwner(): GameSide {
+    return this.model.originalOwner;
+  }
+
+  public get owner(): GameSide {
+    return this.model.owner;
+  }
+  public set owner(value: GameSide) {
+    this.model.owner = value;
+  }
+
+  public get hasAttacked(): boolean {
+    return this.model.hasAttacked;
+  }
+  public set hasAttacked(value: boolean) {
+    this.model.hasAttacked = value;
+  }
+
+  public get hasActivatedEffect(): boolean {
+    return this.model.hasActivatedEffect;
+  }
+  public set hasActivatedEffect(value: boolean) {
+    this.model.hasActivatedEffect = value;
+  }
+
+  public get setTurn(): number {
+    return this.model.setTurn;
+  }
+  public set setTurn(value: number) {
+    this.model.setTurn = value;
+  }
+
+  public get hasChangedPosition(): boolean {
+    return this.model.hasChangedPosition;
+  }
+  public set hasChangedPosition(value: boolean) {
+    this.model.hasChangedPosition = value;
+  }
+
+  public get cardType(): CardType {
+    return this.model.cardType;
+  }
+  public set cardType(value: CardType) {
+    this.model.cardType = value;
   }
 
   public getName(): string {
@@ -107,15 +151,36 @@ export class Card extends Phaser.GameObjects.Container {
     this.visualElements.add(this.frame);
   }
 
+  private hasValidSprite(scene: Phaser.Scene, data: CardData): boolean {
+    if (!data.imageKey || data.imageKey.trim() === "") return false;
+
+    const textureKey = data.atlasKey || data.imageKey;
+    if (!scene.textures?.exists(textureKey)) {
+      Logger.warn(
+        "CARD",
+        `Missing texture "${textureKey}" for card "${data.id}"`,
+      );
+      return false;
+    }
+
+    if (data.atlasKey && !scene.textures.get(textureKey).has(data.imageKey)) {
+      Logger.warn(
+        "CARD",
+        `Missing atlas frame "${data.imageKey}" in "${textureKey}" for card "${data.id}"`,
+      );
+      return false;
+    }
+
+    return true;
+  }
+
   private setImage(
     scene: Phaser.Scene,
     data: CardData,
     height: number,
     width: number,
   ) {
-    const hasImage = data.imageKey && data.imageKey.trim() !== "";
-
-    if (!hasImage) return;
+    if (!this.hasValidSprite(scene, data)) return;
 
     const textureKey = data.atlasKey || data.imageKey;
     const frameKey = data.atlasKey ? data.imageKey : undefined;
@@ -128,7 +193,8 @@ export class Card extends Phaser.GameObjects.Container {
       this.cardImage.setScale(targetWidth / this.cardImage.width);
     }
 
-    this.visualElements.add(this.cardImage);
+    //insert right above the frame (index 1) so texts/badges stay on top even on late updateData
+    this.visualElements.addAt(this.cardImage, 1);
 
     // if (!hasImage) this.cardImage.setVisible(false);
 
@@ -264,20 +330,21 @@ export class Card extends Phaser.GameObjects.Container {
   }
 
   public getType(): CardType {
-    return this.cardType;
+    return this.model.getType();
+  }
+
+  public hasPassive(passive: PassiveEffect): boolean {
+    return this.model.hasPassive(passive);
+  }
+
+  public setMode(mode: DefaultMode): void {
+    this.model.setMode(mode);
   }
 
   public setFieldVisuals() {
-    // const FIELD_W = 320;
-    // const FIELD_H = 450;
+    const isMonster = this.model.getCardData().type.includes("MONSTER");
 
-    // this.frame.setDisplaySize(FIELD_W, FIELD_H);
-
-    // this.setSize(FIELD_W, FIELD_H);
-
-    const isMonster = this.currentData.type.includes("MONSTER");
-
-    if (!this._isFaceDown) {
+    if (!this.model.isFaceDown) {
       if (this.fieldStatsBadge && isMonster) {
         this.fieldStatsBadge.setVisible(true);
       }
@@ -289,15 +356,15 @@ export class Card extends Phaser.GameObjects.Container {
   }
 
   public get isFaceDown(): boolean {
-    return this._isFaceDown;
+    return this.model.isFaceDown;
   }
 
   public get isAtkMode(): boolean {
-    return this.angle == 0;
+    return this.model.isAtkMode;
   }
 
   public get isDefMode(): boolean {
-    return this.angle == 270 || this.angle == -90;
+    return this.model.isDefMode;
   }
 
   public setHandVisuals() {
@@ -317,7 +384,7 @@ export class Card extends Phaser.GameObjects.Container {
   }
 
   public setFaceDown() {
-    this._isFaceDown = true;
+    this.model.setFaceDown();
     this.frame.setTexture("battle_ui", "card_back2");
     const FIELD_W = 300;
     const FIELD_H = 420;
@@ -339,17 +406,21 @@ export class Card extends Phaser.GameObjects.Container {
   }
 
   public setFaceUp() {
-    this._isFaceDown = false;
-    const frameKey = this.getFrameKey(this.currentData.type);
+    this.model.setFaceUp();
+    const currentData = this.model.getCardData();
+    const baseData = this.model.getBaseData();
+    const frameKey = this.getFrameKey(currentData.type);
     this.frame.setTexture("battle_ui", frameKey);
 
-    const width = this.baseData.width ?? CARD_CONFIG.WIDTH;
-    const height = this.baseData.height ?? CARD_CONFIG.HEIGHT;
+    const width = baseData.width ?? CARD_CONFIG.WIDTH;
+    const height = baseData.height ?? CARD_CONFIG.HEIGHT;
     this.frame.setDisplaySize(width, height);
 
-    this.cardImage?.setVisible(true);
+    if (this.cardImage) {
+      this.cardImage.setVisible(this.hasValidSprite(this.scene, currentData));
+    }
 
-    const isMonsterType = this.currentData.type.includes("MONSTER");
+    const isMonsterType = currentData.type.includes("MONSTER");
 
     if (this.atkText) this.atkText.setVisible(isMonsterType);
     if (this.defText) this.defText.setVisible(isMonsterType);
@@ -376,30 +447,24 @@ export class Card extends Phaser.GameObjects.Container {
   }
 
   public setLocation(newLocation: CardLocation, currentTurn?: number) {
-    this.location = newLocation;
-
-    if (this.location == "FIELD" && currentTurn) {
-      this.setTurn = currentTurn;
-    }
+    this.model.setLocation(newLocation, currentTurn);
   }
 
   public setOwner(cardOwner: GameSide) {
-    this.owner = cardOwner;
+    this.model.setOwner(cardOwner);
   }
 
   public getCardData(): CardData {
-    return this.currentData;
+    return this.model.getCardData();
   }
 
   public getBaseData(): CardData {
-    return this.baseData;
+    return this.model.getBaseData();
   }
 
   public updateData(data: CardData): this {
     //update card data without create new instance
-    this.baseData = { ...data };
-    this.currentData = { ...data };
-    this.cardType = data.type;
+    this.model.updateData(data);
 
     this.frame.setTexture("battle_ui", this.getFrameKey(data.type));
 
@@ -419,23 +484,24 @@ export class Card extends Phaser.GameObjects.Container {
     }
     this.manaText.setPosition(manaPosition.x, manaPosition.y);
 
-    if (this.cardImage) {
-      //TODO: data.imageKey.trim() !== "" in validation
-      if (data.imageKey) {
+    if (this.hasValidSprite(this.scene, data)) {
+      const width = data.width ?? CARD_CONFIG.WIDTH;
+      const height = data.height ?? CARD_CONFIG.HEIGHT;
+      if (!this.cardImage) {
+        this.setImage(this.scene, data, height, width);
+      } else {
         const textureKey = data.atlasKey || data.imageKey;
         const frameKey = data.atlasKey ? data.imageKey : undefined;
         this.cardImage.setTexture(textureKey, frameKey);
         this.cardImage.setVisible(true);
 
-        const width = data.width ?? CARD_CONFIG.WIDTH;
         const targetWidth = width * 0.85;
-
         if (this.cardImage.width > 0) {
           this.cardImage.setScale(targetWidth / this.cardImage.width);
         }
-      } else {
-        this.cardImage.setVisible(false);
       }
+    } else if (this.cardImage) {
+      this.cardImage.setVisible(false);
     }
 
     this.nameText.setText(this.getName().toUpperCase());
@@ -533,10 +599,11 @@ export class Card extends Phaser.GameObjects.Container {
     const { GOLD_GLOW } = THEME_CONFIG.COLORS;
     const NEUTRAL_COLOR = "#EAEAEA";
 
-    const isAtkUpdated =
-      (this.currentData.atk || 0) !== (this.baseData.atk || 0);
-    const isDefUpdated =
-      (this.currentData.def || 0) !== (this.baseData.def || 0);
+    const currentData = this.model.getCardData();
+    const baseData = this.model.getBaseData();
+
+    const isAtkUpdated = (currentData.atk || 0) !== (baseData.atk || 0);
+    const isDefUpdated = (currentData.def || 0) !== (baseData.def || 0);
 
     if (!isAtkUpdated) {
       this.fieldAtkText.setColor(this.isAtkMode ? GOLD_GLOW : NEUTRAL_COLOR);
@@ -550,11 +617,13 @@ export class Card extends Phaser.GameObjects.Container {
   }
 
   public resetStats() {
-    this.currentData = { ...this.baseData };
+    this.model.resetStats();
+    this.model.setMode("ATK");
+    const baseData = this.model.getBaseData();
 
     if (this.atkText && this.defText) {
-      this.atkText.setText(this.baseData.atk?.toString() || "0");
-      this.defText.setText(this.baseData.def?.toString() || "0");
+      this.atkText.setText(baseData.atk?.toString() || "0");
+      this.defText.setText(baseData.def?.toString() || "0");
 
       this.atkText.setColor(CARD_CONFIG.STYLES.STATS.color);
       this.defText.setColor(CARD_CONFIG.STYLES.STATS.color);
@@ -563,8 +632,8 @@ export class Card extends Phaser.GameObjects.Container {
     }
 
     if (this.fieldAtkText && this.fieldDefText) {
-      this.fieldAtkText.setText(`ATK: ${this.baseData.atk || 0}`);
-      this.fieldDefText.setText(`DEF: ${this.baseData.def || 0}`);
+      this.fieldAtkText.setText(`ATK ${baseData.atk || 0}`);
+      this.fieldDefText.setText(`DEF ${baseData.def || 0}`);
     }
 
     this.refreshPositionHighlight();
@@ -578,7 +647,7 @@ export class Card extends Phaser.GameObjects.Container {
   }
 
   public activate() {
-    if (!this._isFaceDown) return;
+    if (!this.model.isFaceDown) return;
 
     this.setFaceUp();
   }
@@ -587,26 +656,25 @@ export class Card extends Phaser.GameObjects.Container {
     const { ANIMATIONS } = THEME_CONFIG;
     const text = statType == "atk" ? this.atkText : this.defText;
     const badgeText = statType == "atk" ? this.fieldAtkText : this.fieldDefText;
-    const baseValue =
-      text == this.atkText ? this.baseData.atk : this.baseData.def;
-
-    this.currentData[statType] = newValue;
+    const { baseValue, isBuff, isNerf } = this.model.updateStat(
+      newValue,
+      statType,
+    );
 
     if (this.fieldAtkText && statType == "atk") {
-      this.fieldAtkText.setText(`ATK: ${newValue}`);
+      this.fieldAtkText.setText(`ATK ${newValue}`);
     }
     if (this.fieldDefText && statType == "def") {
-      this.fieldDefText.setText(`DEF: ${newValue}`);
+      this.fieldDefText.setText(`DEF ${newValue}`);
     }
 
     if (baseValue == undefined || !text) return;
 
     text.setText(newValue.toString());
 
-    const isBuff = newValue > baseValue;
-    const isNerf = newValue < baseValue;
-
-    const jumpConfig = this._isFaceDown ? { x: -30, y: 0 } : { x: 0, y: -30 };
+    const jumpConfig = this.model.isFaceDown
+      ? { x: -30, y: 0 }
+      : { x: 0, y: -30 };
 
     if (isBuff) {
       text.setColor("#4dff4d"); //buff
@@ -637,12 +705,11 @@ export class Card extends Phaser.GameObjects.Container {
       targets: this.visualElements,
       ...jumpConfig,
       scale: 1.1,
-      y: -30,
       duration: ANIMATIONS.DURATIONS.FAST,
       yoyo: true,
       ease: ANIMATIONS.EASING.SPRING,
       onStart: () => {
-        this.frame.setTint(newValue > baseValue ? 0x4dff4d : 0xff4d4d);
+        this.frame.setTint(isBuff ? 0x4dff4d : 0xff4d4d);
       },
       onComplete: () => {
         this.frame.clearTint();
@@ -666,6 +733,7 @@ export class Card extends Phaser.GameObjects.Container {
     const { ANIMATIONS } = THEME_CONFIG;
 
     this.hasChangedPosition = true;
+    this.model.setMode("ATK");
 
     this.scene.tweens.add({
       targets: this,
@@ -693,7 +761,8 @@ export class Card extends Phaser.GameObjects.Container {
     const { ANIMATIONS } = THEME_CONFIG;
 
     this.hasChangedPosition = true;
-    const isAtk = this.angle === 0;
+    const isAtk = this.model.isAtkMode;
+    this.model.setMode(isAtk ? "DEF" : "ATK");
     const targetAngle = isAtk ? -90 : 0;
 
     this.scene.tweens.add({

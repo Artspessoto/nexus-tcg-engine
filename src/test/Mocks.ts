@@ -91,6 +91,8 @@ export const createMockCard = (overrides: Partial<Card> = {}): Card => {
     setAngle: vi.fn(),
     setScale: vi.fn(),
     setOwner: vi.fn(),
+    setMode: vi.fn(),
+    hasPassive: vi.fn().mockReturnValue(false),
     isAtkMode: vi.fn(),
     disableInteractive: vi.fn(),
     setInteractive: vi.fn(),

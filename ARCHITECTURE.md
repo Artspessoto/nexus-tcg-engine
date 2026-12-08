@@ -87,12 +87,13 @@ graph TD
 
 ## 2. Layered Division
 
-### Core Domain (`GameState`)
+### Core Domain (`GameState` & `CardModel`)
 
-Represented by `GameState` (`src/domain/GameState.ts`), the single source of truth for core match state.
+Represented by `GameState` (`src/domain/GameState.ts`) and `CardModel` (`src/domain/CardModel.ts`), the framework-independent source of truth for match and card runtime state.
 
-- **Responsibility:** Manage life points (LP), mana, turn count, active player, current phase, and player/opponent decks.
-- **Framework Independence:** `GameState` is written in pure TypeScript with zero Phaser imports and does not depend on UI or rendering state.
+- **Responsibility (`GameState`):** Manage life points (LP), mana, turn count, active player, current phase, game-over state, and player/opponent decks.
+- **Responsibility (`CardModel`):** Manage per-card runtime state (base/current stats, ownership, zone location, turn placed, battle mode `ATK`/`DEF`, face visibility, passives, and buff/nerf stat transitions).
+- **Framework Independence:** Both classes are written in pure TypeScript with zero Phaser imports and are unit-tested independently from the rendering layer.
 
 ### Managers (Application / Orchestration Layer)
 
@@ -109,7 +110,7 @@ Managers act as the application/service layer (`src/managers/`), implementing in
 
 - **Scenes (`src/scenes/`):** Manage the Phaser 3 lifecycle (`preload`, `create`, scene transitions), camera/overlay layers, and scene-level coordination (`MenuScene`, `BattleScene`, `TutorialBoardScene`, `TutorialUIScene`, `DeckPreviewScene`, `GraveyardScene`, `PauseScene`, `VersusScene`, `NameScene`).
 - **UI Components (`src/objects/`, `src/view/`):** Components like `ToonButton`, `DecisionModal`, `CardDetailsModal`, and `PlayerStatsView` live in the presentation layer and extend Phaser containers to handle rendering and animations without owning game rules.
-- **Architectural Trade-Off (`Card`):** Currently, `Card` (`src/objects/Card.ts`) combines card runtime state (stats, owner, position flags) with `Phaser.GameObjects.Container` for pragmatic iteration speed. Separating pure card state (`CardModel`) from its visual wrapper (`CardView`) is a planned evolutionary refactor to further isolate the rules engine and AI from Phaser types.
+- **Card View Wrapper (`Card`):** `Card` (`src/objects/Card.ts`) acts as the Phaser 3 presentation container (`CardView`), composing `ICardModel` (`this.model`) for runtime state while owning sprites, stat badges, highlights, and animations.
 
 ### Cross-Cutting Infrastructure (`TypedEventBus` & `LanguageManager`)
 

@@ -323,6 +323,7 @@ export class FieldManager implements IFieldManager {
 
       const finalAngle = isDefense ? 270 : 0;
       const finalScale = isDefense ? SCALES.FIELD_DEF : SCALES.FIELD_ATK;
+      card.setMode?.(isDefense ? "DEF" : "ATK");
 
       if (isSet || (isMonster && isDefense)) {
         card.setFaceDown();
