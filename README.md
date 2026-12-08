@@ -119,7 +119,7 @@ npm run dev
 - [x] Framework-independent `TypedEventBus` and unit test coverage across core managers, AI (`Analyzers`, `Scorers`), and `EffectManager`
 - [ ] Complete remaining card illustrations
 - [ ] Finish battle log history UI (`BattleLogManager`)
-- [ ] Expand unit tests to AI `Evaluators` and `Strategies`
+- [x] Expand unit tests to AI `Evaluators` and `Strategies`
 - [ ] Decouple `Card` runtime state (`CardModel`) from Phaser rendering (`CardView`)
 
 ---
