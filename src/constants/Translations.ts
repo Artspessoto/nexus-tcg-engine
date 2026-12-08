@@ -23,9 +23,9 @@ export const TRANSLATIONS = {
       step_5:
         "Você inicia o duelo com 5 cartas do seu deck, mas atenção: o limite da sua mão é 6. Para jogar qualquer carta no campo, você precisará pagar com seu custo de mana. Vamos conhecer cada tipo de carta",
       step_5a:
-        "Esta é uma Carta de Monstro.\n\nEla possui pontos de Ataque (ATK) e Defesa (DEF). \n\nVocê pode invocá-la no campo em Modo de Ataque (face para cima) ou em Modo de Defesa (face para baixo).",
+        "Esta é uma Carta de Monstro.\n\nEla possui pontos de Ataque (ATK) e Defesa (DEF), podendo também ter passivas especiais (como Provocar, Perfurante ou Roubo de Vida).\n\nVocê pode invocá-la em Modo de Ataque (face para cima) ou em Modo de Defesa (face para baixo).",
       step_5b:
-        "Este é um Monstro de Efeito. Ele é invocado da mesma forma que um monstro normal, porém possui uma habilidade especial que pode ser ativada no turno seguinte à sua invocação.",
+        "Este é um Monstro de Efeito. Ele é invocado como um monstro normal, mas possui uma habilidade especial — alguns ativam imediatamente ao serem invocados em Ataque, enquanto outros podem ser ativados a partir do turno seguinte.",
       step_5c:
         "Esta é uma Carta Mágica. Elas causam efeito direto no oponente ou em cartas do campo! Podem ser de ativação rápida direto da mão ou ativadas no campo durante a sua Fase Principal (mas nunca na Fase de Batalha).",
       step_5d:
@@ -43,7 +43,7 @@ export const TRANSLATIONS = {
       step_7a:
         "Normalmente, o turno começa na Fase de Compra. Nela, o botão fica travado indicando a fase e você compra clicando sobre o seu Deck ou apertando a tecla ESPAÇO.",
       step_7b:
-        "Mas atenção: quem começa o primeiro turno não compra carta, indo direto para a Fase Principal! A partir daqui, o botão passa a indicar a sua próxima ação disponível.",
+        "Mas atenção: quem começa o Turno 1 não compra carta e não tem Fase de Batalha, indo direto para a Fase Principal! A partir daqui, o botão passa a indicar a sua próxima ação disponível.",
       step_7c:
         "A Fase Principal é o seu momento de preparação para invocar cartas. Note que o botão já exibe a opção de avançar para a Batalha quando você terminar suas jogadas.",
       step_7d:
@@ -96,6 +96,16 @@ export const TRANSLATIONS = {
       menu_btn: "VOLTAR AO MENU",
       play_btn: "JOGAR AGORA",
       skip_btn: "PULAR TUTORIAL",
+      sections: {
+        intro: "INTRODUÇÃO",
+        resources: "RECURSOS",
+        cards: "TIPOS DE CARTA",
+        field: "CAMPO DE BATALHA",
+        phases: "FASES DO TURNO",
+        practice: "NA PRÁTICA",
+        combat: "COMBATE",
+        complete: "CONCLUÍDO",
+      },
     },
     guide: {
       title: "A ASCENSÃO DA TORRE",
@@ -354,9 +364,9 @@ export const TRANSLATIONS = {
       step_5:
         "You start the duel with 5 cards from your deck, but pay attention: your hand limit is 6. To play any card on the field, you must pay its mana cost. Let's learn about each card type.",
       step_5a:
-        "This is a Monster Card. It has Attack (ATK) and Defense (DEF) points. You can summon it to the field in Attack Mode (face-up) or Defense Mode (face-down).",
+        "This is a Monster Card.\n\nIt has Attack (ATK) and Defense (DEF) points, and may also carry passive traits (such as Taunt, Piercing, or Lifesteal).\n\nYou can summon it in Attack Mode (face-up) or Defense Mode (face-down).",
       step_5b:
-        "This is an Effect Monster. It's summoned just like a normal monster, but it has a special ability you can activate on the turn after it's summoned.",
+        "This is an Effect Monster. It's summoned just like a normal monster, but has a special ability — some trigger immediately when summoned in Attack Mode, while others can be activated starting on the next turn.",
       step_5c:
         "This is a Spell Card. They have a direct impact on the opponent or cards on the field! They can be quick-played straight from your hand or activated on the field during your Main Phase (but never in the Battle Phase).",
       step_5d:
@@ -374,7 +384,7 @@ export const TRANSLATIONS = {
       step_7a:
         "Normally, the turn begins in the Draw Phase. Here, the button remains locked indicating the phase, and you draw by clicking on your Deck or pressing SPACE.",
       step_7b:
-        "However, take note: the player going first doesn't draw a card, going straight into the Main Phase! From this point on, the button shows your next available action.",
+        "However, take note: the player going first on Turn 1 doesn't draw a card and has no Battle Phase, going straight into the Main Phase! From this point on, the button shows your next available action.",
       step_7c:
         "The Main Phase is your setup window to summon cards. Notice that the button already displays the option to advance to Battle once your plays are done.",
       step_7d:
@@ -425,6 +435,16 @@ export const TRANSLATIONS = {
       menu_btn: "BACK TO MENU",
       play_btn: "PLAY NOW",
       skip_btn: "SKIP TUTORIAL",
+      sections: {
+        intro: "INTRODUCTION",
+        resources: "RESOURCES",
+        cards: "CARD TYPES",
+        field: "BATTLEFIELD",
+        phases: "TURN PHASES",
+        practice: "HANDS-ON",
+        combat: "COMBAT",
+        complete: "COMPLETE",
+      },
     },
     guide: {
       title: "THE TOWER ASCENSION",

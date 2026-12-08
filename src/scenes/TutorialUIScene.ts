@@ -19,6 +19,8 @@ export class TutorialUIScene extends Phaser.Scene {
 
   private panelGraphics!: Phaser.GameObjects.Graphics;
   private dialogContainer!: Phaser.GameObjects.Container;
+  private sectionLabelText!: Phaser.GameObjects.Text;
+  private progressText!: Phaser.GameObjects.Text;
   private dialogText!: Phaser.GameObjects.Text;
 
   private nextBtn!: ToonButton;
@@ -149,6 +151,25 @@ export class TutorialUIScene extends Phaser.Scene {
 
     this.panelGraphics = this.add.graphics();
 
+    this.sectionLabelText = this.add
+      .text(0, 0, "", {
+        fontFamily: FONTS.FAMILY_PRIMARY,
+        fontSize: "12px",
+        fontStyle: "bold",
+        color: THEME_CONFIG.COLORS.GOLD_PRIMARY,
+        letterSpacing: 1.5,
+      })
+      .setOrigin(0, 0.5);
+
+    this.progressText = this.add
+      .text(0, 0, "", {
+        fontFamily: FONTS.FAMILY_PRIMARY,
+        fontSize: "12px",
+        fontStyle: "bold",
+        color: "#b8a47c",
+      })
+      .setOrigin(1, 0.5);
+
     this.dialogText = this.add.text(0, 0, "", {
       fontFamily: FONTS.FAMILY_PRIMARY,
       fontSize: "24px",
@@ -206,6 +227,8 @@ export class TutorialUIScene extends Phaser.Scene {
 
     this.dialogContainer.add([
       this.panelGraphics,
+      this.sectionLabelText,
+      this.progressText,
       this.dialogText,
       this.nextBtn,
       this.tooltipHintText,
@@ -218,9 +241,14 @@ export class TutorialUIScene extends Phaser.Scene {
     const isLastStep = this.currentStepIndex == TUTORIAL_STEPS.length - 1;
     const { ANIMATIONS } = THEME_CONFIG;
 
-    const translatedText =
-      this.translationText[step.textKey as keyof TutorialTranslations];
+    const translatedText = this.translationText[
+      step.textKey as Exclude<keyof TutorialTranslations, "sections">
+    ];
     this.dialogText.setText(translatedText);
+    this.sectionLabelText.setText(`• ${this.getSectionTitle(step.textKey)}`);
+    this.progressText.setText(
+      `${this.currentStepIndex + 1} / ${TUTORIAL_STEPS.length}`,
+    );
 
     const mode = step.layoutMode || "NARRATIVE";
 
@@ -229,7 +257,11 @@ export class TutorialUIScene extends Phaser.Scene {
 
     if (mode == "NARRATIVE") {
       const coords = this.applyNarrativeLayout();
-      if (isLastStep) this.nextBtn.setText(this.translationText.finish_btn);
+      this.nextBtn.setText(
+        isLastStep
+          ? this.translationText.finish_btn
+          : this.translationText.next_btn,
+      );
       targetX = coords.x;
       targetY = coords.y;
     } else {
@@ -275,46 +307,66 @@ export class TutorialUIScene extends Phaser.Scene {
     return "UI"; //for lp, mana, deck
   }
 
+  private getSectionTitle(textKey: string): string {
+    const s = this.translationText.sections;
+    if (textKey === "step_1" || textKey === "step_1b") return s.intro;
+    if (textKey === "step_2" || textKey === "step_3" || textKey === "step_4")
+      return s.resources;
+    if (textKey.startsWith("step_5")) return s.cards;
+    if (textKey.startsWith("step_6")) return s.field;
+    if (textKey.startsWith("step_7")) return s.phases;
+    if (textKey.startsWith("step_16") || textKey === "step_17") return s.combat;
+    if (textKey === "step_18") return s.complete;
+    return s.practice;
+  }
+
   private applyNarrativeLayout(): { x: number; y: number } {
     const { SCREEN } = LAYOUT_CONFIG;
     const step = TUTORIAL_STEPS[this.currentStepIndex];
+    const hasButton = !step.requireAction;
 
-    //box dimensions
-    const boxWidth = SCREEN.WIDTH - 240;
-    const boxHeight = 130;
+    //narrower centered width so the dialog never overlaps the player LP avatar or mana orb
+    const boxWidth = 740;
+    const headerHeight = 36;
 
     //return to original scale
     this.nextBtn.setScale(1);
 
     //text and visible config
-    this.dialogText.setOrigin(0, 0.5);
+    this.dialogText.setOrigin(0, 0);
     this.dialogText.setStyle({
-      fontSize: "20px",
-      wordWrap: { width: boxWidth - 220 },
-      lineSpacing: 8,
+      fontSize: "19px",
+      wordWrap: { width: hasButton ? boxWidth - 230 : boxWidth - 56 },
+      lineSpacing: 6,
       align: "left",
     });
-    this.dialogText.setPosition(40, boxHeight / 2);
+    this.dialogText.setPosition(28, headerHeight + 14);
+    this.dialogText.updateText();
 
-    const btnWidth = 100;
-    const btnHeight = 45;
+    const boxHeight = Math.max(134, headerHeight + this.dialogText.height + 34);
+
+    this.sectionLabelText.setPosition(28, 20);
+    this.progressText.setPosition(boxWidth - 24, 20);
 
     //disable and set invisible (nextbtn) to lock dialog for user action
     if (step.requireAction) {
       this.nextBtn.setVisible(false);
     } else {
       this.nextBtn.setVisible(true);
-      this.nextBtn.setPosition(boxWidth - btnWidth - 10, boxHeight - btnHeight);
+      this.nextBtn.setPosition(
+        boxWidth - 96,
+        headerHeight + (boxHeight - headerHeight) / 2,
+      );
     }
 
     this.tooltipHintText.setVisible(false);
     this.clickZone.disableInteractive();
 
-    this.drawPanelBackground(boxWidth, boxHeight);
+    this.drawPanelBackground(boxWidth, boxHeight, headerHeight);
 
     return {
-      x: (SCREEN.WIDTH - boxWidth) / 2,
-      y: SCREEN.HEIGHT - boxHeight - 40,
+      x: Math.round((SCREEN.WIDTH - boxWidth) / 2),
+      y: SCREEN.HEIGHT - boxHeight - 34,
     };
   }
 
@@ -324,21 +376,26 @@ export class TutorialUIScene extends Phaser.Scene {
   } {
     const step = TUTORIAL_STEPS[this.currentStepIndex];
     const hasButton = !step.requireAction;
-    const boxWidth = 340;
+    const boxWidth = 360;
+    const headerHeight = 34;
 
     this.dialogText.setOrigin(0, 0);
     this.dialogText.setStyle({
       fontSize: "16px",
-      wordWrap: { width: boxWidth - 40 },
+      wordWrap: { width: boxWidth - 44 },
+      lineSpacing: 4,
     });
-    this.dialogText.setLineSpacing(3);
-    this.dialogText.setPosition(20, 20);
+    this.dialogText.setPosition(22, headerHeight + 12);
     this.dialogText.updateText();
 
-    //dynamic height based on step text
+    //dynamic height based on step text + header + comfortable button padding
     const textHeight = this.dialogText.height;
+    const boxHeight = hasButton
+      ? headerHeight + textHeight + 68
+      : headerHeight + textHeight + 34;
 
-    const boxHeight = hasButton ? textHeight + 70 : textHeight + 40;
+    this.sectionLabelText.setPosition(22, 19);
+    this.progressText.setPosition(boxWidth - 20, 19);
 
     this.tooltipHintText.setVisible(false);
     this.clickZone.disableInteractive();
@@ -350,11 +407,11 @@ export class TutorialUIScene extends Phaser.Scene {
       this.nextBtn.setVisible(true);
       this.nextBtn.setText(this.translationText.next_btn);
 
-      this.nextBtn.setScale(0.7);
-      this.nextBtn.setPosition(boxWidth - 65, boxHeight - 25);
+      this.nextBtn.setScale(0.72);
+      this.nextBtn.setPosition(boxWidth - 72, boxHeight - 28);
     }
 
-    this.drawPanelBackground(boxWidth, boxHeight);
+    this.drawPanelBackground(boxWidth, boxHeight, headerHeight);
 
     const category = this.getLayoutCategory(focusTarget?.id[0]);
     const { x, y } = this.layoutHandlers[category](
@@ -366,7 +423,11 @@ export class TutorialUIScene extends Phaser.Scene {
     return { x, y };
   }
 
-  private drawPanelBackground(width: number, height: number): void {
+  private drawPanelBackground(
+    width: number,
+    height: number,
+    headerHeight: number = 34,
+  ): void {
     const { COLORS } = THEME_CONFIG;
 
     //need clear to solve button bug
@@ -383,6 +444,10 @@ export class TutorialUIScene extends Phaser.Scene {
       alpha: 0.96,
       showRivets: width >= 300,
     });
+
+    //subtle divider below section header & step counter
+    this.panelGraphics.lineStyle(1, COLORS.GOLD_METAL, 0.28);
+    this.panelGraphics.lineBetween(20, headerHeight, width - 20, headerHeight);
   }
 
   private advanceStep(): void {

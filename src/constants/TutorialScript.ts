@@ -10,7 +10,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     textKey: "step_2", //LP_BAR focus
     layoutMode: "TOOLTIP",
     focusTarget: {
-      x: UI.LP_BAR.X,
+      x: UI.LP_BAR.X + 60,
       y: UI.LP_BAR.Y_PLAYER,
       id: ["LP_BAR_PLAYER"],
     },
