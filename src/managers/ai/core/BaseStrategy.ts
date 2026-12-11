@@ -295,7 +295,6 @@ export abstract class BaseStrategy implements IAIStrategy {
 
     for (const monster of validMonsters) {
       if (
-        monster.isFaceDown ||
         monster.getType() !== "EFFECT_MONSTER" ||
         monster.hasActivatedEffect
       ) {

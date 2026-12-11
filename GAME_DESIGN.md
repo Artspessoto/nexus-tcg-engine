@@ -148,9 +148,9 @@ With a lean 20-card deck, resource management is a critical factor for victory.
 - **Discard Flow:** Used Spells, activated Traps, and destroyed Monsters are moved to the **Graveyard**.
 - **Strategic Interactivity:** The **Graveyard** is a public zone. Both the player and NPC can inspect either Graveyard pile at any time to track used resources and plan plays.
 - **Finite Resource System:** Once a card is sent to the **Graveyard**, it remains there for the duration of the duel unless retrieved by a specific card effect (e.g., `REVIVE`).
-- **State Reset & Revival Rules:** Sending a card to the **Graveyard** resets its modified stats back to base values and clears its `hasActivatedEffect` flag. When a Monster is revived from either Graveyard:
-  - **`ON_SUMMON` Monsters:** Their `ON_SUMMON` effect does **not** trigger upon revival (it only triggers when summoned from the hand in Attack Mode).
-  - **`NEXT_TURN` Monsters:** Enter the field with their effect state reset and may activate their ability again starting on the following turn under the reviving player's control.
+- **State Reset & Revival Rules:** Sending a card to the **Graveyard** resets its modified stats back to base values and clears its turn-action flags (`hasAttacked`, `hasChangedPosition`, `hasActivatedEffect`). When a Monster is revived from either Graveyard:
+  - **Combat Ready:** A revived Monster can attack on the same turn it is revived (when placed in Attack Mode).
+  - **No Effect Activation:** Revived Monsters cannot activate their abilities (neither `ON_SUMMON` nor `NEXT_TURN`), even if their effect was never used before being destroyed.
 
 ---
 

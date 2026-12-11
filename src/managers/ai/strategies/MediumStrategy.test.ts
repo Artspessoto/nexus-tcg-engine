@@ -386,7 +386,7 @@ describe("MediumStrategy", () => {
       ).toBe(true);
     });
 
-    it("should NOT generate ACTIVATE_EFFECT for face-down NEXT_TURN effect monsters", () => {
+    it("should generate ACTIVATE_EFFECT for face-down NEXT_TURN effect monsters once they have waited a turn", () => {
       const hiddenWizard = makeCard(
         {
           id: "DARKNESS_WIZARD",
@@ -428,14 +428,6 @@ describe("MediumStrategy", () => {
       expect(
         moves.some(
           (m) => m.type === "ACTIVATE_EFFECT" && m.card === hiddenWizard,
-        ),
-      ).toBe(false);
-
-      // Instead, it should offer a tactical FLIP (CHANGE_POS isFlip: true) so it can unlock BOUNCE
-      expect(
-        moves.some(
-          (m) =>
-            m.type === "CHANGE_POS" && m.card === hiddenWizard && m.isFlip,
         ),
       ).toBe(true);
     });

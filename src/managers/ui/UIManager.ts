@@ -108,10 +108,12 @@ export class UIManager implements IUIManager {
     });
 
     EventBus.on(GameEvent.CARD_POSITION_CHANGED, (data) => {
-      if (data.isFlip) {
-        this.handleFlipSummon(data.card);
-      } else {
-        this.handleChangePosition(data.card);
+      if (data.card.owner === this.side) {
+        if (data.isFlip) {
+          this.handleFlipSummon(data.card);
+        } else {
+          this.handleChangePosition(data.card);
+        }
       }
 
       if (this.side === "PLAYER") {
@@ -338,7 +340,7 @@ export class UIManager implements IUIManager {
       });
     } else {
       const label = buttonTexts.change_pos;
-      const newMode = card.angle === 0 ? "DEF" : "ATK";
+      const newMode = card.isAtkMode ? "DEF" : "ATK";
       options.push({
         label,
         offsetX: 70,
@@ -359,7 +361,7 @@ export class UIManager implements IUIManager {
     const buttonTexts = battleTexts.battle_buttons;
 
     //attack phase
-    const isAttackPosition = card.angle == 0;
+    const isAttackPosition = card.isAtkMode;
     const canAttack =
       cardData.atk !== undefined &&
       isAttackPosition &&
@@ -397,7 +399,7 @@ export class UIManager implements IUIManager {
       cardType == "EFFECT_MONSTER" &&
       cardTriggerEffect == "NEXT_TURN"
     ) {
-      canActivate = !card.isFaceDown && hasWaited && !card.hasActivatedEffect;
+      canActivate = hasWaited && !card.hasActivatedEffect;
     } else if (cardType == "SPELL") {
       canActivate = true;
     }

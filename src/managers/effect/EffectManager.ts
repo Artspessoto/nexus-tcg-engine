@@ -441,6 +441,8 @@ export class EffectManager implements IEffectManager {
 
     target.resetStats();
     target.hasActivatedEffect = false;
+    target.hasAttacked = false;
+    target.hasChangedPosition = false;
     target.setOwner(targetOwner);
 
     //hand full
@@ -480,6 +482,8 @@ export class EffectManager implements IEffectManager {
 
     //update target owner to enable btn attack option
     target.setOwner(source.owner);
+    target.hasAttacked = false;
+    target.hasChangedPosition = false;
 
     const finishRevive = () => {
       this.stopTargeting();
@@ -497,6 +501,9 @@ export class EffectManager implements IEffectManager {
       finishRevive();
       return;
     }
+
+    //revived monsters can attack on the revive turn, but cannot activate their effect
+    target.hasActivatedEffect = true;
 
     const slot = this.context.field.getFirstAvailableSlot(side, "MONSTER");
     if (!slot) {

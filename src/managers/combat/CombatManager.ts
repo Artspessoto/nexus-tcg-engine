@@ -524,6 +524,7 @@ export class CombatManager implements ICombatManager {
 
   private async checkOpponentResponse(): Promise<boolean> {
     const defenderSide: GameSide = "PLAYER";
+    const currentTurn = this.context.gameState.currentTurn;
     const monsters = this.context.field.monsterSlots[defenderSide];
     const spells = this.context.field.spellSlots[defenderSide];
 
@@ -531,9 +532,12 @@ export class CombatManager implements ICombatManager {
       (c) =>
         c?.getType() === "EFFECT_MONSTER" &&
         !c.hasActivatedEffect &&
-        c.getCardData().effects?.trigger !== "ON_SUMMON",
+        c.getCardData().effects?.trigger !== "ON_SUMMON" &&
+        currentTurn > c.setTurn,
     );
-    const hasTrap = spells.some((c) => c?.getType() === "TRAP");
+    const hasTrap = spells.some(
+      (c) => c?.getType() === "TRAP" && c.isFaceDown && currentTurn > c.setTurn,
+    );
 
     if (!hasValidEffectMonster && !hasTrap) return false;
 

@@ -421,6 +421,8 @@ export class FieldManager implements IFieldManager {
     this.graveyardSlot[realSide].unshift(card);
     card.resetStats();
     card.hasActivatedEffect = false;
+    card.hasAttacked = false;
+    card.hasChangedPosition = false;
 
     EventBus.emit(GameEvent.CARD_SENT_TO_GRAVEYARD, {
       card,

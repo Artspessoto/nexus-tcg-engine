@@ -303,7 +303,13 @@ describe("EffectManager", () => {
       );
       const deadMonster = makeCard(
         { type: "MONSTER", atk: 50 },
-        { owner: "OPPONENT", active: false },
+        {
+          owner: "OPPONENT",
+          active: false,
+          hasAttacked: true,
+          hasChangedPosition: true,
+          hasActivatedEffect: false,
+        },
       );
 
       await effectManager.applyCardEffect(reviveSource, {
@@ -312,6 +318,9 @@ describe("EffectManager", () => {
       });
 
       expect(deadMonster.active).toBe(true);
+      expect(deadMonster.hasAttacked).toBe(false);
+      expect(deadMonster.hasChangedPosition).toBe(false);
+      expect(deadMonster.hasActivatedEffect).toBe(true);
       expect(context.field.occupySlot).toHaveBeenCalledWith(
         "OPPONENT",
         "MONSTER",
