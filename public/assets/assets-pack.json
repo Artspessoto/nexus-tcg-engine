@@ -3,6 +3,11 @@
     "files": [
       {
         "type": "image",
+        "key": "versus_background",
+        "url": "assets/system/battle_transition_background.jpg"
+      },
+      {
+        "type": "image",
         "key": "battle-scene-background",
         "url": "assets/battle/background/battle_scene_1.jpeg"
       },
@@ -24,7 +29,7 @@
       {
         "type": "atlas",
         "key": "battle_ui",
-        "textureURL": "assets/battle/texture.png",
+        "textureURL": "assets/battle/texture.webp",
         "atlasURL": "assets/battle/texture.json"
       },
       { 
