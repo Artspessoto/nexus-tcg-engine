@@ -8,6 +8,11 @@ export const TRANSLATIONS = {
       easy: "Fácil",
       medium: "Médio",
       tutorial: "TUTORIAL",
+      loading_assets: "Carregando cartas...",
+    },
+    rotate_overlay: {
+      title: "Gire o dispositivo",
+      subtitle: "Toon Castle foi feito para ser jogado na horizontal.",
     },
     tutorial: {
       step_1:
@@ -454,6 +459,11 @@ export const TRANSLATIONS = {
       easy: "Easy",
       medium: "Medium",
       tutorial: "TUTORIAL",
+      loading_assets: "Loading cards...",
+    },
+    rotate_overlay: {
+      title: "Rotate your device",
+      subtitle: "Toon Castle is designed to be played in landscape mode.",
     },
     tutorial: {
       step_1:

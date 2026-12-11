@@ -25,6 +25,12 @@ export const LAYOUT_CONFIG = {
       EN_X: 1210,
       Y: 50,
     },
+    FULLSCREEN_BUTTON: {
+      X: 58,
+      Y: 61,
+      WIDTH: 44,
+      HEIGHT: 38,
+    },
   },
   NAME_INPUT: {
     TITLE_Y: 200,
@@ -35,6 +41,7 @@ export const LAYOUT_CONFIG = {
   BATTLE: {
     PHASE_BUTTON: { x: 1120, y: 406, width: 200, height: 60 },
     PAUSE_BUTTON: { x: 1130, y: 30, width: 60, height: 40 },
+    FULLSCREEN_BUTTON: { x: 1066, y: 30, width: 46, height: 40 },
     ACTIVATION_CENTER: { x: 640, y: 360 },
     OVERLAY_DEPTH: 20000,
   },

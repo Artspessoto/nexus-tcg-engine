@@ -8,6 +8,7 @@ export class LanguageManager implements ILanguageManager {
 
   private constructor() {
     this.currentLanguage = this.detectorBrowserLanguage();
+    this.syncRotateOverlayText();
   }
 
   public static getInstance(): LanguageManager {
@@ -24,6 +25,23 @@ export class LanguageManager implements ILanguageManager {
 
   public setLanguage(lang: Lang) {
     this.currentLanguage = lang;
+    this.syncRotateOverlayText();
+  }
+
+  public syncRotateOverlayText() {
+    if (typeof document === "undefined") return;
+
+    const copy = TRANSLATIONS[this.currentLanguage].rotate_overlay;
+    const titleEl = document.getElementById("rotate-title");
+    const subtitleEl = document.getElementById("rotate-subtitle");
+    const loadingEl = document.getElementById("loading-text");
+
+    if (titleEl) titleEl.textContent = copy.title;
+    if (subtitleEl) subtitleEl.textContent = copy.subtitle;
+    if (loadingEl) {
+      loadingEl.textContent =
+        this.currentLanguage === "pt-BR" ? "Carregando..." : "Loading...";
+    }
   }
 
   private detectorBrowserLanguage(): Lang {

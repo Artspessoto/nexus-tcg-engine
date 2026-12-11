@@ -10,6 +10,7 @@ import type { NameTranslations } from "../types/GameTypes";
 export class NameScene extends Phaser.Scene {
   private difficulty: string = "";
   private warningText!: Phaser.GameObjects.Text;
+  private isSubmitting: boolean = false;
   private readonly MAX_NAME_LENGTH = 12;
 
   constructor() {
@@ -22,6 +23,7 @@ export class NameScene extends Phaser.Scene {
 
   init(data: { difficulty: string }) {
     this.difficulty = data.difficulty;
+    this.isSubmitting = false;
   }
 
   create() {
@@ -104,6 +106,35 @@ export class NameScene extends Phaser.Scene {
       height: 50,
     });
 
+    const nameInput = inputElement.getChildByName(
+      "nameField",
+    ) as HTMLInputElement | null;
+
+    let blurRefreshTimer: number | undefined;
+    const handleInputBlur = () => {
+      window.scrollTo(0, 0);
+      if (blurRefreshTimer !== undefined) window.clearTimeout(blurRefreshTimer);
+      blurRefreshTimer = window.setTimeout(() => {
+        this.scale.refresh();
+      }, 150);
+    };
+    const handleInputKeydown = (event: KeyboardEvent) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        nameInput?.blur();
+        this.callNextScene(text, inputElement);
+      }
+    };
+
+    nameInput?.addEventListener("blur", handleInputBlur);
+    nameInput?.addEventListener("keydown", handleInputKeydown);
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      nameInput?.removeEventListener("blur", handleInputBlur);
+      nameInput?.removeEventListener("keydown", handleInputKeydown);
+      if (blurRefreshTimer !== undefined) window.clearTimeout(blurRefreshTimer);
+    });
+
     backToMenuBtn.once("pointerdown", () => {
       this.scene.start("MenuScene");
     });
@@ -112,11 +143,12 @@ export class NameScene extends Phaser.Scene {
       this.scene.start("MenuScene");
     });
 
-    this.input.keyboard?.once("keydown-ENTER", () => {
+    this.input.keyboard?.on("keydown-ENTER", () => {
       this.callNextScene(text, inputElement);
     });
 
     confirmBtn.on("pointerdown", () => {
+      nameInput?.blur();
       this.callNextScene(text, inputElement);
     });
   }
@@ -125,6 +157,8 @@ export class NameScene extends Phaser.Scene {
     translation: NameTranslations,
     element: Phaser.GameObjects.DOMElement,
   ) {
+    if (this.isSubmitting) return;
+
     const { ANIMATIONS } = THEME_CONFIG;
     const nameInput = element.getChildByName("nameField") as HTMLInputElement;
     const playerName = nameInput.value.trim();
@@ -142,6 +176,7 @@ export class NameScene extends Phaser.Scene {
         element,
       );
     } else {
+      this.isSubmitting = true;
       //deck preview scene transition
       this.tweens.add({
         targets: element,

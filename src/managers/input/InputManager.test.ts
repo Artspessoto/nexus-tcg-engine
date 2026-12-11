@@ -109,6 +109,24 @@ describe("InputManager", () => {
       expect(context.effects.cancelResponseAction).toHaveBeenCalled();
     });
 
+    it("should cancel response action when tapping empty space (mobile/touch)", () => {
+      context.effects.isSelectingResponse = true;
+
+      manager.setupGlobalInputs();
+      const input = context.engine.input!;
+      const onMock = input.on as unknown as ReturnType<typeof vi.fn>;
+
+      const callback = onMock.mock.calls[0][1] as (
+        pointer: Phaser.Input.Pointer,
+        currentlyOver: Phaser.GameObjects.GameObject[],
+      ) => void;
+
+      callback(createMockPointer(false), []);
+
+      expect(context.effects.cancelResponseAction).toHaveBeenCalled();
+      expect(context.clearAllMenus).toHaveBeenCalled();
+    });
+
     it("should do nothing if selection is locked", () => {
       context.effects.isSelectingTarget = true;
       context.selectedCard = createMockCard();

@@ -42,6 +42,8 @@ export class InputManager implements IInputManager {
           const activeSide = this.context.gameState.activePlayer;
 
           if (this.context.effects.isSelectingResponse) {
+            this.context.effects.cancelResponseAction();
+            this.context.clearAllMenus();
             return;
           }
 

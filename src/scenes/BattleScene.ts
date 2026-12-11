@@ -3,6 +3,7 @@ import { GameState } from "../domain/GameState";
 import { Card } from "../objects/Card";
 import { CoinFlipModal } from "../objects/CoinFlipModal";
 import { ToonButton } from "../objects/ToonButton";
+import { FullscreenButton } from "../objects/FullscreenButton";
 import type {
   BattleTranslations,
   Difficulty,
@@ -70,6 +71,7 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
 
   public phaseButton!: ToonButton;
   public pauseButton!: ToonButton;
+  private fullscreenButton!: FullscreenButton;
   public playerDisplayName!: string;
 
   private isChangingPhase: boolean = false;
@@ -192,6 +194,14 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
     });
     this.pauseButton.setVisible(true).setDepth(DEPTHS.UI_CONTROLS - 1);
 
+    this.fullscreenButton = new FullscreenButton(this, {
+      x: BATTLE.FULLSCREEN_BUTTON.x,
+      y: BATTLE.FULLSCREEN_BUTTON.y,
+      width: BATTLE.FULLSCREEN_BUTTON.width,
+      height: BATTLE.FULLSCREEN_BUTTON.height,
+      depth: DEPTHS.UI_CONTROLS - 1,
+    });
+
     this.phaseButton.on("pointerdown", () => {
       if (this.controls.isSelectionLocked()) return;
 
@@ -211,9 +221,13 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
 
   private startCoinFlip(): void {
     this.pauseButton.setVisible(false);
+    this.fullscreenButton.setVisible(false);
 
     new CoinFlipModal(this, this.translationText.coin_flip, (winnerSide) => {
       this.pauseButton.setVisible(true);
+      if (this.scale.fullscreen.available) {
+        this.fullscreenButton.setVisible(true);
+      }
       this.gameState.setActivePlayer(winnerSide);
       this.startInitialDraw();
     });
@@ -260,6 +274,9 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
 
     EventBus.on(GameEvent.GAME_RESUMED, () => {
       this.pauseButton.setVisible(true);
+      if (this.scale.fullscreen.available) {
+        this.fullscreenButton.setVisible(true);
+      }
     });
 
     EventBus.on(GameEvent.TURN_STARTED, (data) => {
@@ -753,6 +770,7 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
     this.playerHand.hideHand();
 
     this.pauseButton.setVisible(false);
+    this.fullscreenButton.setVisible(false);
     this.phaseButton.setVisible(false);
 
     // Interactive full-screen blocker absorbs hover and click events from cards underneath
@@ -995,6 +1013,7 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
 
   public togglePause(): void {
     this.pauseButton.setVisible(false);
+    this.fullscreenButton.setVisible(false);
 
     this.scene.pause();
     this.scene.launch("PauseScene");

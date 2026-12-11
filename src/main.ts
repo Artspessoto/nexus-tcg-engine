@@ -11,6 +11,7 @@ import { PauseScene } from "./scenes/PauseScene";
 import { VersusScene } from "./scenes/VersusScene";
 import { TutorialBoardScene } from "./scenes/TutorialBoardScene";
 import { TutorialUIScene } from "./scenes/TutorialUIScene";
+import { LanguageManager } from "./managers/language/LanguageManager";
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -21,6 +22,7 @@ const config: Phaser.Types.Core.GameConfig = {
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
+    fullscreenTarget: document.documentElement,
     max: {
       width: LAYOUT_CONFIG.SCREEN.MAX_WIDTH,
       height: LAYOUT_CONFIG.SCREEN.MAX_HEIGHT,
@@ -69,7 +71,43 @@ async function startGame(): Promise<void> {
     }
   }
 
-  new Phaser.Game(config);
+  LanguageManager.getInstance().syncRotateOverlayText();
+
+  const game = new Phaser.Game(config);
+  setupViewportRefresh(game);
+}
+
+function setupViewportRefresh(game: Phaser.Game): void {
+  const timers: number[] = [];
+
+  const scheduleRefresh = () => {
+    while (timers.length > 0) {
+      const id = timers.pop();
+      if (id !== undefined) window.clearTimeout(id);
+    }
+
+    const runRefresh = () => {
+      const activeEl = document.activeElement;
+      const isTyping =
+        activeEl instanceof HTMLInputElement ||
+        activeEl instanceof HTMLTextAreaElement;
+
+      if (!isTyping) {
+        window.scrollTo(0, 0);
+      }
+
+      game.scale.refresh();
+    };
+
+    //mobile browsers often fire resize/orientationchange before layout settles
+    timers.push(window.setTimeout(runRefresh, 150));
+    timers.push(window.setTimeout(runRefresh, 350));
+  };
+
+  window.addEventListener("orientationchange", scheduleRefresh);
+  window.addEventListener("resize", scheduleRefresh);
+  window.visualViewport?.addEventListener("resize", scheduleRefresh);
+  document.addEventListener("fullscreenchange", scheduleRefresh);
 }
 
 void startGame();

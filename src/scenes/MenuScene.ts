@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { ToonButton } from "../objects/ToonButton";
+import { FullscreenButton } from "../objects/FullscreenButton";
 import { LanguageManager } from "../managers/language/LanguageManager";
 import { TRANSLATIONS } from "../constants/Translations";
 import { LAYOUT_CONFIG } from "../constants/LayoutConfig";
@@ -12,6 +13,9 @@ export class MenuScene extends Phaser.Scene {
   private diffButtons: Map<Difficulty, Phaser.GameObjects.Text> = new Map();
   private diffBgs: Map<Difficulty, Phaser.GameObjects.Graphics> = new Map();
   private currentLang!: Lang;
+  private isBattlePackReady: boolean = false;
+  private pendingTransition: (() => void) | null = null;
+  private isTransitioning: boolean = false;
 
   constructor() {
     super("MenuScene");
@@ -19,15 +23,13 @@ export class MenuScene extends Phaser.Scene {
 
   preload() {
     this.load.image("background", "assets/system/menu_background.jpg");
-    this.load.image(
-      "versus_background",
-      "assets/system/battle_transition_background.jpg",
-    );
   }
 
   create() {
-    this.load.pack("battle_pack", "assets/assets-pack.json", "battle_assets");
-    this.load.start();
+    this.dismissInitialLoader();
+    this.pendingTransition = null;
+    this.isTransitioning = false;
+    this.isBattlePackReady = this.hasBattlePackLoaded();
 
     const { SCREEN, MENU } = LAYOUT_CONFIG;
     const { COLORS, FONTS, COMPONENTS } = THEME_CONFIG;
@@ -122,8 +124,8 @@ export class MenuScene extends Phaser.Scene {
       fontSize: "22px",
     });
 
-    startBtn.once("pointerdown", () => {
-      this.callNextScene(() => {
+    startBtn.on("pointerdown", () => {
+      this.requestSceneTransition(() => {
         this.scene.start("NameScene", { difficulty: this.selectedDifficulty });
       });
     });
@@ -140,14 +142,128 @@ export class MenuScene extends Phaser.Scene {
     //   this.scene.pause();
     //   this.scene.launch("GuideScene");
     // });
-    tutorialBtn.once("pointerdown", () => {
-      this.callNextScene(() => {
+    tutorialBtn.on("pointerdown", () => {
+      this.requestSceneTransition(() => {
         this.scene.launch("TutorialUIScene");
         this.scene.start("TutorialBoardScene");
       });
     });
 
     this.createLanguagePicker();
+
+    new FullscreenButton(this, {
+      x: MENU.FULLSCREEN_BUTTON.X,
+      y: MENU.FULLSCREEN_BUTTON.Y,
+      width: MENU.FULLSCREEN_BUTTON.WIDTH,
+      height: MENU.FULLSCREEN_BUTTON.HEIGHT,
+    });
+
+    if (!this.isBattlePackReady) {
+      this.startBattlePackPreload(strings.loading_assets);
+    }
+  }
+
+  private dismissInitialLoader(): void {
+    if (typeof document === "undefined") return;
+    const loader = document.getElementById("loading-overlay");
+    if (!loader || loader.classList.contains("is-hidden")) return;
+
+    loader.classList.add("is-hidden");
+    window.setTimeout(() => loader.remove(), 300);
+  }
+
+  private hasBattlePackLoaded(): boolean {
+    return (
+      this.textures.exists("battle_ui") &&
+      this.textures.exists("card_illustrations_monsters") &&
+      this.textures.exists("card_illustrations_supports") &&
+      this.textures.exists("versus_background")
+    );
+  }
+
+  private startBattlePackPreload(label: string): void {
+    const { SCREEN } = LAYOUT_CONFIG;
+    const { COLORS, FONTS } = THEME_CONFIG;
+
+    const barWidth = 300;
+    const barHeight = 10;
+    const barX = SCREEN.CENTER_X - barWidth / 2;
+    const barY = SCREEN.HEIGHT - 36;
+
+    const container = this.add.container(0, 0);
+    const barBg = this.add.graphics();
+    barBg.fillStyle(0x0c0907, 0.85);
+    barBg.fillRoundedRect(barX, barY, barWidth, barHeight, 5);
+    barBg.lineStyle(1.5, COLORS.GOLD_METAL, 0.9);
+    barBg.strokeRoundedRect(barX, barY, barWidth, barHeight, 5);
+
+    const barFill = this.add.graphics();
+    const statusText = this.add
+      .text(SCREEN.CENTER_X, barY - 14, `${label} 0%`, {
+        fontFamily: FONTS.FAMILY_PRIMARY,
+        fontSize: "14px",
+        fontStyle: "bold",
+        color: "#f2e6cf",
+      })
+      .setOrigin(0.5);
+
+    container.add([barBg, barFill, statusText]);
+
+    const onProgress = (value: number) => {
+      const pct = Math.min(100, Math.round(value * 100));
+      barFill.clear();
+      if (value > 0) {
+        barFill.fillStyle(0xffcc00, 1);
+        barFill.fillRoundedRect(
+          barX + 2,
+          barY + 2,
+          Math.max(6, (barWidth - 4) * value),
+          barHeight - 4,
+          4,
+        );
+      }
+      statusText.setText(`${label} ${pct}%`);
+    };
+
+    const onComplete = () => {
+      this.isBattlePackReady = true;
+      this.load.off(Phaser.Loader.Events.PROGRESS, onProgress);
+
+      this.tweens.add({
+        targets: container,
+        alpha: 0,
+        duration: 250,
+        onComplete: () => container.destroy(),
+      });
+
+      if (this.pendingTransition) {
+        const next = this.pendingTransition;
+        this.pendingTransition = null;
+        this.callNextScene(next);
+      }
+    };
+
+    this.load.on(Phaser.Loader.Events.PROGRESS, onProgress);
+    this.load.once(Phaser.Loader.Events.COMPLETE, onComplete);
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.load.off(Phaser.Loader.Events.PROGRESS, onProgress);
+      this.load.off(Phaser.Loader.Events.COMPLETE, onComplete);
+    });
+
+    this.load.pack("battle_pack", "assets/assets-pack.json", "battle_assets");
+    this.load.start();
+  }
+
+  private requestSceneTransition(fn: () => void): void {
+    if (this.isTransitioning) return;
+
+    if (!this.isBattlePackReady) {
+      this.pendingTransition = fn;
+      return;
+    }
+
+    this.callNextScene(fn);
   }
 
   private updateDifficulty(difficulty: Difficulty, activeColor: string) {
@@ -294,6 +410,9 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private callNextScene(fn: () => void) {
+    if (this.isTransitioning) return;
+    this.isTransitioning = true;
+
     this.cameras.main.fadeOut(500, 0, 0, 0);
     this.cameras.main.once("camerafadeoutcomplete", () => {
       fn();
