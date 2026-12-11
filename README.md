@@ -1,6 +1,6 @@
 # Toon Castle — Nexus TCG Engine
 
-**Event-driven tactical card game engine built with TypeScript, Phaser 3, and a weighted heuristic AI.**
+**Open-source browser Trading Card Game (TCG) engine built with TypeScript, Phaser 3, and a weighted heuristic AI.**
 
 > **Play Live Demo:** [https://nexus-tcg-core.vercel.app/](https://nexus-tcg-core.vercel.app/)
 >
@@ -10,7 +10,7 @@
 
 ## Overview
 
-**Toon Castle** (powered by `nexus-tcg-engine`) is a turn-based tactical card game engineered to explore structured state orchestration, typed event-driven communication, and non-trivial game AI in the browser — running completely client-side on Phaser 3 and TypeScript.
+**Toon Castle** (powered by `nexus-tcg-engine`) is an open-source, turn-based HTML5 Trading Card Game (TCG) engineered to explore structured state orchestration, typed event-driven communication, and non-trivial game AI in the browser — running completely client-side on Phaser 3 and TypeScript.
 
 ## Preview
 

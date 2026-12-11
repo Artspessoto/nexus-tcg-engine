@@ -21,9 +21,93 @@
       name="apple-mobile-web-app-status-bar-style"
       content="black-translucent"
     />
-    <title>Toon Castle</title>
+    <title>Toon Castle | Card Game</title>
+    <meta
+      name="description"
+      content="Play Toon Castle, an open-source browser Trading Card Game (TCG) built with TypeScript, Phaser 3, and a tactical weighted heuristic AI. Available in English and Portuguese."
+    />
+    <meta
+      name="keywords"
+      content="Toon Castle, TCG, trading card game, browser card game, Phaser 3, TypeScript, open source card game, Nexus TCG Engine"
+    />
+    <meta name="author" content="Arthur Spessoto" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://nexus-tcg-core.vercel.app/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Toon Castle" />
+    <meta
+      property="og:title"
+      content="Toon Castle | Card Game"
+    />
+    <meta
+      property="og:description"
+      content="Tactical turn-based Trading Card Game built with TypeScript, Phaser 3, and weighted heuristic AI. Play directly in your browser."
+    />
+    <meta property="og:url" content="https://nexus-tcg-core.vercel.app/" />
+    <meta
+      property="og:image"
+      content="https://nexus-tcg-core.vercel.app/assets/system/menu_background.jpg"
+    />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:locale:alternate" content="en_US" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Toon Castle | Card Game"
+    />
+    <meta
+      name="twitter:description"
+      content="Open-source tactical Trading Card Game built with TypeScript, Phaser 3, and weighted heuristic AI. Play free in the browser."
+    />
+    <meta
+      name="twitter:image"
+      content="https://nexus-tcg-core.vercel.app/assets/system/menu_background.jpg"
+    />
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Toon Castle",
+        "alternateName": "Nexus TCG Engine",
+        "description": "Open-source turn-based Trading Card Game (TCG) built with TypeScript, Phaser 3, and a weighted heuristic AI.",
+        "url": "https://nexus-tcg-core.vercel.app/",
+        "image": "https://nexus-tcg-core.vercel.app/assets/system/menu_background.jpg",
+        "genre": ["Trading Card Game", "Strategy", "Turn-Based"],
+        "gamePlatform": "Web Browser",
+        "applicationCategory": "Game",
+        "operatingSystem": "Any (Web Browser)",
+        "inLanguage": ["pt-BR", "en"],
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Arthur Spessoto",
+          "url": "https://github.com/Artspessoto"
+        },
+        "sameAs": "https://github.com/Artspessoto/nexus-tcg-engine"
+      }
+    </script>
   </head>
   <body>
+    <noscript>
+      <main style="padding: 24px; color: #f2e6cf; font-family: sans-serif">
+        <h1>Toon Castle — Browser Trading Card Game (TCG)</h1>
+        <p>
+          Toon Castle is an open-source turn-based Trading Card Game built with
+          TypeScript and Phaser 3. Enable JavaScript in your browser to play.
+        </p>
+      </main>
+    </noscript>
     <div id="game-container"></div>
     <div id="loading-overlay" role="status" aria-live="polite">
       <div class="loading-card">
