@@ -10,8 +10,6 @@ import type { CardData } from "../../types/CardTypes";
 const MOCK_CARD_DATA: CardData = {
   id: "test-card",
   type: "MONSTER",
-  nameKey: "Test Monster",
-  descriptionKey: "Description",
   manaCost: 2,
   atk: 10,
   def: 10,

@@ -15,7 +15,7 @@ const makeCard = (
   return createMockCard({
     getType: vi.fn().mockReturnValue(type),
     getName: vi.fn().mockReturnValue(data.id ?? "Test Card"),
-    getDescription: vi.fn().mockReturnValue(data.descriptionKey ?? ""),
+    getDescription: vi.fn().mockReturnValue(""),
     getCardData: vi.fn().mockReturnValue({
       id: "TEST",
       type,

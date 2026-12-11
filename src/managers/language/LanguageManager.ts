@@ -1,8 +1,6 @@
 import type { ILanguageManager } from "./ILanguageManager";
 import type { CardTranslation, Lang } from "../../types/GameTypes";
 import { TRANSLATIONS } from "../../constants/Translations";
-import { CARD_DATABASE } from "../../constants/CardDatabase";
-import type { CardData } from "../../types/CardTypes";
 
 export class LanguageManager implements ILanguageManager {
   private static instance: LanguageManager;
@@ -50,12 +48,10 @@ export class LanguageManager implements ILanguageManager {
 
     if (cardText) return cardText;
 
-    const baseCard = (CARD_DATABASE as Record<string, CardData>)[cardId];
-
     //security fallback (for cases where card doesn't yet have translation)
     return {
       name: cardId,
-      description: baseCard?.descriptionKey ?? "",
+      description: "",
     };
   }
 }

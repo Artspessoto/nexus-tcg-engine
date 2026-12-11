@@ -19,7 +19,6 @@ export const PLAYER_INITIAL_DECK: DeckList = [
   // "POT_OF_LUCK",
   "BOWLER",
   "BARD",
-  "POT_OF_LUCK",
   "BOOST_ATK",
   // "BOOST_ATK",
   "PIED_PIPER_RAT",
@@ -30,6 +29,7 @@ export const PLAYER_INITIAL_DECK: DeckList = [
   "REGEN_FLOWER",
   // "MANA_CRYSTAL",
   // "ICE_SHIELD",
+  "BOOST_DEF",
   "PRIESTESS",
   "REVERSE_TRAP",
 ];

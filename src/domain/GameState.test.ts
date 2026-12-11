@@ -4,8 +4,8 @@ import type { CardId } from "../constants/CardDatabase";
 
 vi.mock("../constants/CardDatabase", () => ({
   CARD_DATABASE: {
-    AMAZON_WARRIOR: { id: "AMAZON_WARRIOR", nameKey: "Test Card 1" },
-    ALLIGATOR_WARRIOR: { id: "ALLIGATOR_WARRIOR", nameKey: "Test Card 2" },
+    AMAZON_WARRIOR: { id: "AMAZON_WARRIOR" },
+    ALLIGATOR_WARRIOR: { id: "ALLIGATOR_WARRIOR" },
   },
 }));
 

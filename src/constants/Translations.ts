@@ -328,6 +328,101 @@ export const TRANSLATIONS = {
         description:
           "Canaliza a graça dos salões eternos para erguer os caídos.\n\nTurno Seguinte: Escolha um monstro de qualquer cemitério e reviva-o no seu campo.",
       },
+      FIRE_BALL: {
+        name: "Bola de Fogo",
+        description:
+          "Chuva incandescente sobre a fortaleza inimiga.\n\nMagia: Causa 30 de dano direto ao oponente.",
+      },
+      CHANGE_POS: {
+        name: "Virada de Jogo",
+        description:
+          "Uma rajada súbita desestabiliza a postura do alvo.\n\nMagia: Altera a posição de um monstro inimigo no campo.",
+      },
+      DESTROY_SPELL: {
+        name: "Tornado",
+        description:
+          "Um vendaval arcano varre feitiços da arena.\n\nMagia: Destrói uma carta mágica ou armadilha do oponente.",
+      },
+      BOOST_ATK: {
+        name: "Fúria Implacável",
+        description:
+          "Chamas rúnicas despertam a força bruta do guerreiro.\n\nMagia: Aumenta o ataque de um monstro em 15 pontos.",
+      },
+      BOOST_DEF: {
+        name: "Escudo",
+        description:
+          "Um selo dourado reforça a guarda do aliado.\n\nMagia: Aumenta a defesa de um monstro em 15 pontos.",
+      },
+      REVIVE_SPELL: {
+        name: "Reviver Magia",
+        description:
+          "Um círculo arcano resgata um feitiço já conjurado.\n\nMagia: Restaura uma carta mágica do seu cemitério para sua mão.",
+      },
+      REVIVE_MONSTER: {
+        name: "Reviver Monstro",
+        description:
+          "A energia do cemitério traz um guerreiro de volta à luta.\n\nMagia: Revive um monstro de qualquer cemitério para o seu campo.",
+      },
+      NERF_ATK: {
+        name: "Memento",
+        description:
+          "Raízes sombrias drenam o ímpeto da lâmina.\n\nMagia: Reduz o ataque de um monstro em 15 pontos.",
+      },
+      BOUNCE: {
+        name: "Alavanca",
+        description:
+          "Um portal espelhado puxa o invasor de volta.\n\nMagia: Retorne um monstro inimigo do campo para a mão do oponente.",
+      },
+      POT_OF_LUCK: {
+        name: "Pote da Sorte",
+        description:
+          "A sorte favorece os audazes.\n\nMagia: Compre 2 cartas.",
+      },
+      REGEN_FLOWER: {
+        name: "Flor da Vida",
+        description:
+          "Um néctar dourado que restaura suas forças.\n\nMagia: Restaura 40 pontos de vida.",
+      },
+      MANA_CRYSTAL: {
+        name: "Cristal de Mana",
+        description:
+          "Energia pura canalizada diretamente para o duelo.\n\nMagia: Ganhe 2 de mana.",
+      },
+      ICE_SHIELD: {
+        name: "Escudo de Gelo",
+        description:
+          "Uma barreira glacial envolve o defensor.\n\nMagia: Aumenta a defesa de um monstro em 30 pontos.",
+      },
+      ACID_MIST: {
+        name: "Névoa Corrosiva",
+        description:
+          "Vapores ácidos que derretem até a armadura mais espessa.\n\nMagia: Reduz a defesa de um monstro inimigo em 25 pontos.",
+      },
+      BLAZING_BLADE: {
+        name: "Lâmina Flamejante",
+        description:
+          "Forjada no altar de lava para incendiar o campo.\n\nMagia: Aumenta o ataque de um monstro em 25 pontos.",
+      },
+      EMERGENCY_DOSE: {
+        name: "Dose de Emergência",
+        description:
+          "A enfermeira jura que é só uma picadinha.\n\nMagia: Restaura 70 pontos de vida.",
+      },
+      ARCANE_EXORCISM: {
+        name: "Exorcismo Arcano",
+        description:
+          "Transmissão ao vivo direto para o além.\n\nMagia: Destrói um monstro do oponente em campo.",
+      },
+      DARK_TRAP: {
+        name: "Armadilha Sombria",
+        description:
+          "Um alçapão de cristais aguarda passos descuidados.\n\nArmadilha: Destrói um monstro do oponente em campo.",
+      },
+      REVERSE_TRAP: {
+        name: "Contra-Ataque",
+        description:
+          "Um espelho encantado devolve a força do golpe.\n\nArmadilha: Reduz o ataque de um monstro inimigo em 20 pontos.",
+      },
       IRON_BARRIER: {
         name: "Barreira de Ferro",
         description:
@@ -336,7 +431,17 @@ export const TRANSLATIONS = {
       SNARE_TRAP: {
         name: "Armadilha de Recuo",
         description:
-          "Fios arcanos forçam o invasor a recuar.\n\nArmadilha: Retorne um monstro inimigo do campo para a mão do oponente.",
+          "Uma rede oculta força o invasor a recuar.\n\nArmadilha: Retorne um monstro inimigo do campo para a mão do oponente.",
+      },
+      THORN_SNARE: {
+        name: "Raízes Aprisionadoras",
+        description:
+          "Vinhas surgem do solo para deter o avanço inimigo.\n\nArmadilha: Altera a posição de um monstro inimigo no campo.",
+      },
+      EMERGENCY_REVIVE: {
+        name: "Choque de Reanimação",
+        description:
+          "Nada que alguns milhares de volts não resolvam.\n\nArmadilha: Revive um monstro do seu cemitério para o seu campo.",
       },
     },
   },
@@ -667,6 +772,101 @@ export const TRANSLATIONS = {
         description:
           "Channels eternal grace to lift the fallen.\n\nNext Turn: Choose a monster from any graveyard and revive it on your field.",
       },
+      FIRE_BALL: {
+        name: "Fireball",
+        description:
+          "A fiery barrage raining down on the enemy fortress.\n\nSpell: Deal 30 direct damage to the opponent.",
+      },
+      CHANGE_POS: {
+        name: "Game Changer",
+        description:
+          "A sudden gust throws the target off balance.\n\nSpell: Change an enemy monster's battle position on the field.",
+      },
+      DESTROY_SPELL: {
+        name: "Tornado",
+        description:
+          "An arcane gale sweeps spells off the arena.\n\nSpell: Destroy an opponent's spell or trap card.",
+      },
+      BOOST_ATK: {
+        name: "Relentless Fury",
+        description:
+          "Runic flames awaken raw warrior strength.\n\nSpell: Increase a monster's attack by 15.",
+      },
+      BOOST_DEF: {
+        name: "Runic Shield",
+        description:
+          "A golden ward reinforces the defender's guard.\n\nSpell: Increase a monster's defense by 15.",
+      },
+      REVIVE_SPELL: {
+        name: "Revive Spell",
+        description:
+          "An arcane circle recovers a previously cast spell.\n\nSpell: Return a spell card from your graveyard to your hand.",
+      },
+      REVIVE_MONSTER: {
+        name: "Revive Monster",
+        description:
+          "Graveyard energy calls a fallen warrior back to battle.\n\nSpell: Revive a monster from any graveyard onto your field.",
+      },
+      NERF_ATK: {
+        name: "Memento",
+        description:
+          "Dark roots sap the edge from the blade.\n\nSpell: Reduce a monster's attack by 15.",
+      },
+      BOUNCE: {
+        name: "Portal Mirror",
+        description:
+          "A swirling mirror pulls the intruder back.\n\nSpell: Return an enemy monster from the field to the opponent's hand.",
+      },
+      POT_OF_LUCK: {
+        name: "Pot of Luck",
+        description:
+          "Fortune favors the bold.\n\nSpell: Draw 2 cards.",
+      },
+      REGEN_FLOWER: {
+        name: "Flower of Life",
+        description:
+          "A golden nectar that mends your wounds.\n\nSpell: Restore 40 Life Points.",
+      },
+      MANA_CRYSTAL: {
+        name: "Mana Crystal",
+        description:
+          "Pure energy channeled straight into the duel.\n\nSpell: Gain 2 mana.",
+      },
+      ICE_SHIELD: {
+        name: "Ice Shield",
+        description:
+          "A glacial barrier wraps around the defender.\n\nSpell: Increase a monster's defense by 30.",
+      },
+      ACID_MIST: {
+        name: "Acid Mist",
+        description:
+          "Corrosive fumes that melt through the thickest armor.\n\nSpell: Reduce an enemy monster's defense by 25.",
+      },
+      BLAZING_BLADE: {
+        name: "Blazing Blade",
+        description:
+          "Forged on a lava altar to ignite the battlefield.\n\nSpell: Increase a monster's attack by 25.",
+      },
+      EMERGENCY_DOSE: {
+        name: "Emergency Dose",
+        description:
+          "The nurse swears it's just a tiny pinch.\n\nSpell: Restore 70 Life Points.",
+      },
+      ARCANE_EXORCISM: {
+        name: "Arcane Exorcism",
+        description:
+          "Broadcast live straight to the afterlife.\n\nSpell: Destroy an opponent's monster on the field.",
+      },
+      DARK_TRAP: {
+        name: "Dark Trap",
+        description:
+          "A crystal pitfall awaits careless footsteps.\n\nTrap: Destroy an opponent's monster on the field.",
+      },
+      REVERSE_TRAP: {
+        name: "Counterattack",
+        description:
+          "An enchanted mirror turns the blow back.\n\nTrap: Reduce an enemy monster's attack by 20.",
+      },
       IRON_BARRIER: {
         name: "Iron Barrier",
         description:
@@ -675,7 +875,17 @@ export const TRANSLATIONS = {
       SNARE_TRAP: {
         name: "Snare Trap",
         description:
-          "Arcane threads force the intruder to retreat.\n\nTrap: Return an enemy monster from the field to the opponent's hand.",
+          "A hidden net forces the intruder to retreat.\n\nTrap: Return an enemy monster from the field to the opponent's hand.",
+      },
+      THORN_SNARE: {
+        name: "Thorn Snare",
+        description:
+          "Vines burst from the ground to halt the enemy advance.\n\nTrap: Change an enemy monster's battle position on the field.",
+      },
+      EMERGENCY_REVIVE: {
+        name: "Shock Revival",
+        description:
+          "Nothing a few thousand volts can't fix.\n\nTrap: Revive a monster from your graveyard onto your field.",
       },
     },
   },

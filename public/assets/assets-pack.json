@@ -33,31 +33,17 @@
         "textureURL": "assets/battle/illustrations/avatars.png",
         "atlasURL": "assets/battle/illustrations/avatars.json"
       },
-      { 
+      {
         "type": "atlas",
         "key": "card_illustrations_monsters",
         "textureURL": "assets/battle/illustrations/monsters.webp",
         "atlasURL": "assets/battle/illustrations/monsters.json"
       },
       {
-        "type": "image",
-        "key": "buff_example",
-        "url": "assets/battle/illustrations/buff_example.png"
-      },
-      {
-        "type": "image",
-        "key": "fire_ball_example",
-        "url": "assets/battle/illustrations/fire_ball_example.png"
-      },
-      {
-        "type": "image",
-        "key": "revive_example",
-        "url": "assets/battle/illustrations/revive_example.png"
-      },
-      {
-        "type": "image",
-        "key": "twister_example",
-        "url": "assets/battle/illustrations/twister_example.png"
+        "type": "multiatlas",
+        "key": "card_illustrations_supports",
+        "atlasURL": "assets/battle/illustrations/supports.json",
+        "path": "assets/battle/illustrations"
       }
     ]
   }

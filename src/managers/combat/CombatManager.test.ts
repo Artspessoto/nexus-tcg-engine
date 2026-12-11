@@ -18,7 +18,6 @@ describe("CombatManager", () => {
     card.getCardData = vi.fn().mockReturnValue({
       id: "test-id",
       type: overrides.type ?? "MONSTER",
-      nameKey: "test_card",
       manaCost: 1,
       atk: overrides.atk ?? 0,
       def: overrides.def ?? 0,

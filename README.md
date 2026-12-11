@@ -128,6 +128,5 @@ npm run dev
 
 - **Source Code:** Licensed under the [MIT License](./LICENSE).
 - **Card Illustrations:** Generated with GitHub Copilot.
-- **Icons:** [Game-icons.net](https://game-icons.net/) (Lorc & Delapouite, CC BY 3.0).
 - **UI & Engine:** Built with Phaser 3 and TypeScript.
 - **Icons:** [game-icons](https://game-icons.net/)

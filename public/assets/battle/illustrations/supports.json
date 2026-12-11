@@ -1,0 +1,429 @@
+{
+  "textures": [
+    {
+      "image": "supports-0.webp",
+      "format": "RGBA8888",
+      "size": {
+        "w": 2044,
+        "h": 2048
+      },
+      "scale": 0.5,
+      "frames": [
+        {
+          "filename": "revive_monster",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 896,
+            "h": 1200
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 896,
+            "h": 1200
+          },
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "w": 896,
+            "h": 1200
+          }
+        },
+        {
+          "filename": "buff_atk",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 512,
+            "h": 768
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 512,
+            "h": 768
+          },
+          "frame": {
+            "x": 0,
+            "y": 1200,
+            "w": 512,
+            "h": 768
+          }
+        },
+        {
+          "filename": "acid_mist",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 512,
+            "y": 1200,
+            "w": 382.5,
+            "h": 512
+          }
+        },
+        {
+          "filename": "arcane_exorcism",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 894.5,
+            "y": 1200,
+            "w": 382.5,
+            "h": 512
+          }
+        },
+        {
+          "filename": "blazing_blade",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 1277,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          }
+        },
+        {
+          "filename": "bounce",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 1659.5,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          }
+        },
+        {
+          "filename": "change_pos",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 896,
+            "y": 512,
+            "w": 382.5,
+            "h": 512
+          }
+        },
+        {
+          "filename": "counter_shield",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 1278.5,
+            "y": 512,
+            "w": 382.5,
+            "h": 512
+          }
+        },
+        {
+          "filename": "destroy_monster",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 1661,
+            "y": 512,
+            "w": 382.5,
+            "h": 512
+          }
+        },
+        {
+          "filename": "destroy_trap",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 1277,
+            "y": 1024,
+            "w": 382.5,
+            "h": 512
+          }
+        },
+        {
+          "filename": "emergency_dose",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 1277,
+            "y": 1536,
+            "w": 382.5,
+            "h": 512
+          }
+        },
+        {
+          "filename": "emergency_revive",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 1659.5,
+            "y": 1536,
+            "w": 382.5,
+            "h": 512
+          }
+        },
+        {
+          "filename": "fire_ball",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 1659.5,
+            "y": 1024,
+            "w": 382.5,
+            "h": 512
+          }
+        }
+      ]
+    },
+    {
+      "image": "supports-1.webp",
+      "format": "RGBA8888",
+      "size": {
+        "w": 1148,
+        "h": 2048
+      },
+      "scale": 0.5,
+      "frames": [
+        {
+          "filename": "hurricane",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          }
+        },
+        {
+          "filename": "nerf_atk",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 0,
+            "y": 512,
+            "w": 382.5,
+            "h": 512
+          }
+        },
+        {
+          "filename": "regen_flower",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 0,
+            "y": 1024,
+            "w": 382.5,
+            "h": 512
+          }
+        },
+        {
+          "filename": "revive_spell",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 0,
+            "y": 1536,
+            "w": 382.5,
+            "h": 512
+          }
+        },
+        {
+          "filename": "shield",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 382.5,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          }
+        },
+        {
+          "filename": "thorn_snare",
+          "rotated": false,
+          "trimmed": false,
+          "sourceSize": {
+            "w": 382.5,
+            "h": 512
+          },
+          "spriteSourceSize": {
+            "x": 0,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          },
+          "frame": {
+            "x": 765,
+            "y": 0,
+            "w": 382.5,
+            "h": 512
+          }
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "app": "https://free-tex-packer.org",
+    "version": "0.7.0"
+  }
+}

@@ -13,8 +13,6 @@ export type PassiveEffect =
 export interface CardData {
   id: string;
   type: CardType;
-  nameKey?: string; //optional since spells and traps don't yet have translations
-  descriptionKey?: string; //optional since spells and traps don't yet have translations
   atk?: number;
   def?: number;
   effects?: CardEffect;
