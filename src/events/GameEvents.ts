@@ -52,6 +52,7 @@ export enum GameEvent {
   GAME_PAUSED = "GAME_PAUSED",
   GAME_RESUMED = "GAME_RESUMED",
   GAME_OVER = "GAME_OVER",
+  RETURN_TO_MENU = "RETURN_TO_MENU",
 }
 
 export type PhaseChangedPayload = {
@@ -192,4 +193,5 @@ export interface GameEventMap {
   [GameEvent.GAME_OVER]: GameOver;
   [GameEvent.RESPONSE_WINDOW_OPENED]: ResponseWindowOpenedPayload;
   [GameEvent.RESPONSE_WINDOW_CLOSED]: ResponseWindowClosedPayload;
+  [GameEvent.RETURN_TO_MENU]: Record<string, never>;
 }

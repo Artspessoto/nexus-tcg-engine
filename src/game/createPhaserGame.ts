@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { BootScene, type PhaserLaunchConfig } from "../scenes/BootScene";
 import { MenuScene } from "../scenes/MenuScene";
 import { NameScene } from "../scenes/NameScene";
 import { GuideScene } from "../scenes/GuideScene";
@@ -10,7 +11,8 @@ import { PauseScene } from "../scenes/PauseScene";
 import { VersusScene } from "../scenes/VersusScene";
 import { TutorialBoardScene } from "../scenes/TutorialBoardScene";
 import { TutorialUIScene } from "../scenes/TutorialUIScene";
-import { LanguageManager } from "../managers/language/LanguageManager";
+
+export type { PhaserLaunchConfig };
 
 export interface PhaserGameHandle {
   game: Phaser.Game;
@@ -84,10 +86,9 @@ function setupViewportRefresh(game: Phaser.Game): () => void {
 
 export async function createPhaserGame(
   parent: string | HTMLElement,
+  launchConfig: PhaserLaunchConfig,
 ): Promise<PhaserGameHandle> {
   await waitForFonts();
-
-  LanguageManager.getInstance().syncRotateOverlayText();
 
   const config: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,
@@ -115,7 +116,13 @@ export async function createPhaserGame(
       gamepad: true,
       activePointers: 2,
     },
+    callbacks: {
+      preBoot: (bootedGame) => {
+        bootedGame.registry.set("launchConfig", launchConfig);
+      },
+    },
     scene: [
+      BootScene,
       MenuScene,
       TutorialBoardScene,
       TutorialUIScene,
