@@ -1,3 +1,9 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
 html,
 body {
   margin: 0;
@@ -154,5 +160,72 @@ textarea {
 @media (pointer: coarse) and (orientation: portrait) {
   #rotate-overlay {
     display: flex;
+  }
+}
+
+@theme inline {
+  --font-heading: "Lilita One", "Arial Black", sans-serif;
+  --font-sans: "Nunito", "Arial", sans-serif;
+  --color-toon-gold: #ffcc00;
+  --color-toon-glow: #ffd966;
+  --color-toon-metal: #cfb35d;
+  --color-toon-monster: #ddaa55;
+  --color-toon-spell: #55aaff;
+  --color-toon-trap: #bc55ff;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: #1a1a1a;
+  --foreground: #f2e6cf;
+  --card: #161210;
+  --card-foreground: #f2e6cf;
+  --popover: #14110f;
+  --popover-foreground: #f2e6cf;
+  --primary: #ffcc00;
+  --primary-foreground: #14110f;
+  --secondary: #241f1b;
+  --secondary-foreground: #f2e6cf;
+  --muted: #241f1b;
+  --muted-foreground: #b8aa96;
+  --accent: #2c241e;
+  --accent-foreground: #ffd966;
+  --destructive: #ff4d4d;
+  --border: #cfb35d;
+  --input: #7a6842;
+  --ring: #ffcc00;
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
   }
 }
