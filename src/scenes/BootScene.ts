@@ -6,7 +6,7 @@ import { LanguageManager } from "../managers/language/LanguageManager";
 import type { Difficulty } from "../types/GameTypes";
 
 export type PhaserLaunchConfig =
-  | { mode: "game"; difficulty: Difficulty }
+  | { mode: "game"; difficulty: Difficulty, playerName: string }
   | { mode: "tutorial" };
 
 export class BootScene extends Phaser.Scene {
@@ -94,7 +94,8 @@ export class BootScene extends Phaser.Scene {
       return;
     }
 
-    this.scene.start("NameScene", {
+    this.scene.start("DeckPreviewScene", {
+      playerName: launchConfig?.playerName ?? "Player",
       difficulty: launchConfig?.difficulty ?? "MEDIUM",
     });
   }

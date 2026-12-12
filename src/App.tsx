@@ -5,9 +5,11 @@ import { RotateOverlay } from "./components/RotateOverlay";
 import { MainMenu } from "./screens/MainMenu";
 import type { PhaserLaunchConfig } from "./game/createPhaserGame";
 import type { Difficulty } from "./types/GameTypes";
+import { PlayerName } from "./screens/PlayerName";
 
 type ScreenState =
   | { view: "menu" }
+  | { view: "playerName"; difficulty: Difficulty }
   | { view: "phaser"; launchConfig: PhaserLaunchConfig };
 
 export function App() {
@@ -23,7 +25,7 @@ export function App() {
   }, []);
 
   const handleStartGame = useCallback((difficulty: Difficulty) => {
-    setScreen({ view: "phaser", launchConfig: { mode: "game", difficulty } });
+    setScreen({ view: "playerName", difficulty });
   }, []);
 
   const handleStartTutorial = useCallback(() => {
@@ -34,14 +36,33 @@ export function App() {
     setScreen({ view: "menu" });
   }, []);
 
+  const handleConfirmName = useCallback(
+    (playerName: string, difficulty: Difficulty) => {
+      setScreen({
+        view: "phaser",
+        launchConfig: { mode: "game", difficulty, playerName },
+      });
+    },
+    [],
+  );
+
   return (
     <LanguageProvider>
-      {screen.view === "menu" ? (
+      {screen.view === "menu" && (
         <MainMenu
           onStartGame={handleStartGame}
           onStartTutorial={handleStartTutorial}
         />
-      ) : (
+      )}
+
+      {screen.view === "playerName" && (
+        <PlayerName
+          onBack={handleReturnToMenu}
+          onConfirm={(name: string) => handleConfirmName(name, screen.difficulty)}
+        />
+      )}
+
+      {screen.view === "phaser" && (
         <PhaserGame
           launchConfig={screen.launchConfig}
           onReturnToMenu={handleReturnToMenu}

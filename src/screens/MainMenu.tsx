@@ -71,7 +71,7 @@ export function MainMenu({ onStartGame, onStartTutorial }: MainMenuProps) {
 
   return (
     <div
-      className="relative flex h-dvh w-full flex-col items-center justify-center overflow-hidden bg-cover bg-[center_18%] px-4"
+      className="relative flex h-dvh w-full flex-col items-center justify-center overflow-hidden bg-cover bg-center px-4"
       style={{ backgroundImage: "url('/assets/system/menu_background.jpg')" }}
     >
       <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/50 via-black/40 to-black/65" />
@@ -121,20 +121,20 @@ export function MainMenu({ onStartGame, onStartTutorial }: MainMenuProps) {
       </header>
 
       {/*content*/}
-      <main className="relative z-10 flex h-full w-full flex-col items-center justify-center gap-[clamp(1.25rem,5.5dvh,3.25rem)] py-[clamp(1rem,5dvh,3rem)] text-center">
-        <h1 className="font-heading font-normal text-[length:clamp(2.6rem,11dvh,5.75rem)] leading-none tracking-wider text-toon-gold drop-shadow-[0_6px_0_#000] [paint-order:stroke_fill] [-webkit-text-stroke:5px_#000] sm:[-webkit-text-stroke:7px_#000]">
+      <main className="relative z-10 flex h-full w-full flex-col items-center justify-center gap-4 py-4 text-center tall:gap-10 tall:py-10">
+        <h1 className="font-heading text-5xl leading-none font-normal tracking-wider text-toon-gold drop-shadow-[0_6px_0_#000] [paint-order:stroke_fill] [-webkit-text-stroke:5px_#000] tall:text-7xl tall:[-webkit-text-stroke:7px_#000]">
           {t.menu.title}
         </h1>
 
         <section
           aria-label={t.menu.select_diff}
-          className="flex flex-col items-center gap-[clamp(0.65rem,2.4dvh,1.5rem)]"
+          className="flex flex-col items-center gap-2.5 tall:gap-5"
         >
-          <p className="text-[length:clamp(0.95rem,2.7dvh,1.35rem)] font-extrabold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+          <p className="text-base font-extrabold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] tall:text-xl">
             {t.menu.select_diff}
           </p>
 
-          <div className="flex flex-row gap-4 sm:gap-6">
+          <div className="flex flex-row gap-4 tall:gap-6">
             {difficulties.map((diff) => {
               const isSelected = difficulty === diff.id;
               return (
@@ -143,7 +143,7 @@ export function MainMenu({ onStartGame, onStartTutorial }: MainMenuProps) {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setDifficulty(diff.id)}
-                  className={`font-heading font-normal h-[clamp(2.85rem,9.5dvh,4.5rem)] w-[clamp(8rem,20vw,10.75rem)] cursor-pointer rounded-[14px] border-2 text-[length:clamp(1.2rem,3.6dvh,1.8rem)] tracking-wide transition-all active:translate-y-0.5 ${
+                  className={`font-heading h-11 w-32 cursor-pointer rounded-xl border-2 text-xl font-normal tracking-wide transition-all active:translate-y-0.5 tall:h-16 tall:w-44 tall:text-3xl ${
                     isSelected
                       ? DIFFICULTY_STYLES[diff.id].active
                       : DIFFICULTY_STYLES[diff.id].inactive
@@ -156,11 +156,11 @@ export function MainMenu({ onStartGame, onStartTutorial }: MainMenuProps) {
           </div>
         </section>
 
-        <div className="flex flex-col items-center gap-[clamp(0.65rem,2dvh,1rem)]">
+        <div className="flex flex-col items-center gap-2.5 tall:gap-3.5">
           <Button
             type="button"
             onClick={() => onStartGame(difficulty)}
-            className="font-heading font-normal h-[clamp(2.9rem,8.4dvh,3.85rem)] w-[clamp(15rem,34vw,18.5rem)] cursor-pointer rounded-[14px] border-2 border-[#0c0907] bg-toon-gold text-[length:clamp(1.15rem,3.1dvh,1.5rem)] tracking-wider text-[#14110f] shadow-[0_5px_0_#996600,0_10px_22px_rgba(0,0,0,0.6)] transition hover:bg-[#ffd633] active:translate-y-0.5"
+            className="font-heading h-11 w-60 cursor-pointer rounded-xl border-2 border-[#0c0907] bg-toon-gold text-xl font-normal tracking-wider text-[#14110f] shadow-[0_5px_0_#996600,0_10px_22px_rgba(0,0,0,0.6)] transition hover:bg-[#ffd633] active:translate-y-0.5 tall:h-14 tall:w-72 tall:text-2xl"
           >
             {t.menu.start}
           </Button>
@@ -169,7 +169,7 @@ export function MainMenu({ onStartGame, onStartTutorial }: MainMenuProps) {
             type="button"
             variant="secondary"
             onClick={onStartTutorial}
-            className="font-heading font-normal h-[clamp(2.7rem,7.8dvh,3.55rem)] w-[clamp(15rem,34vw,18.5rem)] cursor-pointer rounded-[14px] border-2 border-toon-metal bg-[#151210]/92 text-[length:clamp(1.05rem,2.8dvh,1.35rem)] tracking-wider text-foreground shadow-[0_5px_0_#090705,0_8px_18px_rgba(0,0,0,0.55)] transition hover:border-toon-gold hover:bg-[#241f1b] hover:text-white active:translate-y-0.5"
+            className="font-heading h-10 w-60 cursor-pointer rounded-xl border-2 border-toon-metal bg-[#151210]/92 text-lg font-normal tracking-wider text-foreground shadow-[0_5px_0_#090705,0_8px_18px_rgba(0,0,0,0.55)] transition hover:border-toon-gold hover:bg-[#241f1b] hover:text-white active:translate-y-0.5 tall:h-13 tall:w-72 tall:text-xl"
           >
             {t.menu.tutorial}
           </Button>
