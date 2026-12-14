@@ -76,7 +76,7 @@ export function MainMenu({ onStartGame, onStartTutorial }: MainMenuProps) {
     >
       <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/50 via-black/40 to-black/65" />
 
-      <header className="absolute top-3 right-4 left-4 z-20 flex items-center justify-between sm:top-5 sm:right-6 sm:left-6">
+      <header className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] z-20 flex items-center justify-between tall:top-5 tall:right-6 tall:left-6">
         <div>
           {canFullscreen && (
             <button
