@@ -401,4 +401,87 @@ describe("CombatManager", () => {
       );
     });
   });
+
+  describe("Trap response interruptions", () => {
+    it("should keep hasAttacked false when a trap bounces the attacker during a direct attack", async () => {
+      const attacker = setupTestCard({ owner: "PLAYER", atk: 50 });
+      attacker.location = "FIELD";
+      attacker.hasAttacked = false;
+
+      const snareTrap = setupTestCard({ owner: "OPPONENT", type: "TRAP" });
+      mockContext.field.monsterSlots.OPPONENT = [null, null];
+      mockContext.npcAction.getCombatResponse = vi.fn().mockResolvedValue({
+        type: "ACTIVATE_EFFECT",
+        card: snareTrap,
+        target: attacker,
+      });
+      mockContext.cardActivation = vi.fn().mockImplementation(async () => {
+        // Simulate resolveBounce moving attacker back to HAND with reset flags
+        attacker.location = "HAND";
+        attacker.hasAttacked = false;
+      });
+      vi.spyOn(combatManager as any, "delay").mockResolvedValue(undefined);
+
+      await combatManager.prepareTargeting(attacker);
+
+      expect(attacker.hasAttacked).toBe(false);
+    });
+
+    it("should keep hasAttacked false when a trap bounces the attacker during monster combat", async () => {
+      const attacker = setupTestCard({ owner: "PLAYER", atk: 50 });
+      const target = setupTestCard({ owner: "OPPONENT", atk: 30 });
+      attacker.location = "FIELD";
+      target.location = "FIELD";
+      attacker.hasAttacked = false;
+
+      const snareTrap = setupTestCard({ owner: "OPPONENT", type: "TRAP" });
+      mockContext.field.monsterSlots.OPPONENT = [target];
+      mockContext.npcAction.getCombatResponse = vi.fn().mockResolvedValue({
+        type: "ACTIVATE_EFFECT",
+        card: snareTrap,
+        target: attacker,
+      });
+      mockContext.cardActivation = vi.fn().mockImplementation(async () => {
+        attacker.location = "HAND";
+        attacker.hasAttacked = false;
+      });
+      vi.spyOn(combatManager as any, "delay").mockResolvedValue(undefined);
+
+      combatManager.currentAttacker = attacker;
+      combatManager.isSelectingTarget = true;
+
+      await combatManager.handleCardSelection(target);
+
+      expect(attacker.hasAttacked).toBe(false);
+    });
+
+    it("should still mark hasAttacked true if a trap switches attacker to DEF while staying on FIELD", async () => {
+      const attacker = setupTestCard({ owner: "PLAYER", atk: 50 });
+      const target = setupTestCard({ owner: "OPPONENT", atk: 30 });
+      attacker.location = "FIELD";
+      target.location = "FIELD";
+      attacker.hasAttacked = false;
+
+      const posTrap = setupTestCard({ owner: "OPPONENT", type: "TRAP" });
+      mockContext.field.monsterSlots.OPPONENT = [target];
+      mockContext.npcAction.getCombatResponse = vi.fn().mockResolvedValue({
+        type: "ACTIVATE_EFFECT",
+        card: posTrap,
+        target: attacker,
+      });
+      mockContext.cardActivation = vi.fn().mockImplementation(async () => {
+        // Attacker remains on FIELD but switched to DEF mode
+        (attacker as any).isDefMode = true;
+        (attacker as any).isAtkMode = false;
+      });
+      vi.spyOn(combatManager as any, "delay").mockResolvedValue(undefined);
+
+      combatManager.currentAttacker = attacker;
+      combatManager.isSelectingTarget = true;
+
+      await combatManager.handleCardSelection(target);
+
+      expect(attacker.hasAttacked).toBe(true);
+    });
+  });
 });

@@ -200,6 +200,7 @@ export class HandManager implements IHandManager {
     this.context.tweens.killTweensOf(card.visualElements);
 
     card.setHandVisuals();
+    card.setAlpha(1);
 
     // reset internal scale
     card.visualElements.setScale(1);

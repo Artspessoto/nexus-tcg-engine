@@ -2,9 +2,9 @@ name: Toon Castle CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [develop]
   pull_request:
-    branches: [main, develop]
+    branches: [develop]
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true

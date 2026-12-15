@@ -57,7 +57,7 @@ export class CombatManager implements ICombatManager {
         attacker && this.canAttackerStillAttack(attacker);
 
       if (!isExecuteDirectAttackValid) {
-        if (attacker) {
+        if (attacker && attacker.location === "FIELD") {
           //apply turn attack to block bug or loop
           attacker.hasAttacked = true;
         }
@@ -173,7 +173,7 @@ export class CombatManager implements ICombatManager {
       effectiveTarget.location === "FIELD";
 
     if (!isCombatStillValid) {
-      if (this.currentAttacker) {
+      if (this.currentAttacker && this.currentAttacker.location === "FIELD") {
         //apply turn attack for block other attacks in the same turn (loop)
         this.currentAttacker.hasAttacked = true;
       }
@@ -234,7 +234,7 @@ export class CombatManager implements ICombatManager {
         "COMBAT",
         "Attack canceled. The attacking monster/warrior was negated/switched position or destroyed by the effect",
       );
-      if (this.currentAttacker) {
+      if (this.currentAttacker && this.currentAttacker.location === "FIELD") {
         this.currentAttacker.hasAttacked = true;
       }
       this.cancelTarget();

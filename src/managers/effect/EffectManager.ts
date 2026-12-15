@@ -452,6 +452,8 @@ export class EffectManager implements IEffectManager {
     target.hasAttacked = false;
     target.hasChangedPosition = false;
     target.setOwner(targetOwner);
+    target.stopAttackHighlight?.();
+    target.stopTargetHighlight?.();
 
     //hand full
     if (handManager.hand.length >= handManager.maxHandSize) {
@@ -467,7 +469,6 @@ export class EffectManager implements IEffectManager {
 
       //move direct to graveyard (destroyCard method has slot validation)
       target.disableInteractive();
-      target.stopTargetHighlight?.();
       this.context.field.moveToGraveyard(target);
       return;
     }
