@@ -3,13 +3,16 @@ import { LanguageProvider } from "./context/LanguageContext";
 import { PhaserGame } from "./PhaserGame";
 import { RotateOverlay } from "./components/RotateOverlay";
 import { MainMenu } from "./screens/MainMenu";
+import { PlayerName } from "./screens/PlayerName";
+import { DeckPreview } from "./screens/DeckPreview";
+import type { CardId } from "./constants/CardDatabase";
 import type { PhaserLaunchConfig } from "./game/createPhaserGame";
 import type { Difficulty } from "./types/GameTypes";
-import { PlayerName } from "./screens/PlayerName";
 
 type ScreenState =
   | { view: "menu" }
   | { view: "playerName"; difficulty: Difficulty }
+  | { view: "deckPreview"; difficulty: Difficulty; playerName: string }
   | { view: "phaser"; launchConfig: PhaserLaunchConfig };
 
 export function App() {
@@ -36,11 +39,31 @@ export function App() {
     setScreen({ view: "menu" });
   }, []);
 
+  const handleReturnToName = useCallback((difficulty: Difficulty) => {
+    setScreen({ view: "playerName", difficulty });
+  }, []);
+
   const handleConfirmName = useCallback(
     (playerName: string, difficulty: Difficulty) => {
       setScreen({
+        view: "deckPreview",
+        difficulty,
+        playerName,
+      });
+    },
+    [],
+  );
+
+  const handleStartDuel = useCallback(
+    (playerName: string, difficulty: Difficulty, playerDeckIds: CardId[]) => {
+      setScreen({
         view: "phaser",
-        launchConfig: { mode: "game", difficulty, playerName },
+        launchConfig: {
+          mode: "game",
+          difficulty,
+          playerName,
+          playerDeckIds,
+        },
       });
     },
     [],
@@ -58,7 +81,19 @@ export function App() {
       {screen.view === "playerName" && (
         <PlayerName
           onBack={handleReturnToMenu}
-          onConfirm={(name: string) => handleConfirmName(name, screen.difficulty)}
+          onConfirm={(name: string) =>
+            handleConfirmName(name, screen.difficulty)
+          }
+        />
+      )}
+
+      {screen.view === "deckPreview" && (
+        <DeckPreview
+          playerName={screen.playerName}
+          onBack={() => handleReturnToName(screen.difficulty)}
+          onStartDuel={(playerDeckIds) =>
+            handleStartDuel(screen.playerName, screen.difficulty, playerDeckIds)
+          }
         />
       )}
 

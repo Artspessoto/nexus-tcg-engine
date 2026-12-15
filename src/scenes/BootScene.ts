@@ -1,4 +1,6 @@
 import Phaser from "phaser";
+import type { CardId } from "@/constants/CardDatabase";
+import { PLAYER_INITIAL_DECK } from "@/constants/DeckConfig";
 import { LAYOUT_CONFIG } from "../constants/LayoutConfig";
 import { THEME_CONFIG } from "../constants/ThemeConfig";
 import { TRANSLATIONS } from "../constants/Translations";
@@ -6,7 +8,12 @@ import { LanguageManager } from "../managers/language/LanguageManager";
 import type { Difficulty } from "../types/GameTypes";
 
 export type PhaserLaunchConfig =
-  | { mode: "game"; difficulty: Difficulty, playerName: string }
+  | {
+      mode: "game";
+      difficulty: Difficulty;
+      playerName: string;
+      playerDeckIds: CardId[];
+    }
   | { mode: "tutorial" };
 
 export class BootScene extends Phaser.Scene {
@@ -94,9 +101,12 @@ export class BootScene extends Phaser.Scene {
       return;
     }
 
-    this.scene.start("DeckPreviewScene", {
+    this.scene.start("VersusScene", {
       playerName: launchConfig?.playerName ?? "Player",
       difficulty: launchConfig?.difficulty ?? "MEDIUM",
+      playerDeckIds: [
+        ...(launchConfig?.playerDeckIds ?? PLAYER_INITIAL_DECK),
+      ],
     });
   }
 }
