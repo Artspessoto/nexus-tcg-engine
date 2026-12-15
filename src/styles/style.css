@@ -28,6 +28,13 @@ body {
   bottom: env(safe-area-inset-bottom, 0px);
   left: env(safe-area-inset-left, 0px);
   overflow: hidden;
+  z-index: 1;
+}
+
+#game-container canvas {
+  box-shadow:
+    0 0 44px rgba(0, 0, 0, 0.88),
+    0 0 0 1px rgba(207, 179, 93, 0.25);
 }
 
 canvas {
