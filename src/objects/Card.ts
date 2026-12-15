@@ -289,6 +289,7 @@ export class Card extends Phaser.GameObjects.Container {
         align: "center",
         lineSpacing: 2,
         wordWrap: { width: 185 },
+        resolution: 2,
       })
       .setOrigin(0.5, 0.5);
 
@@ -538,6 +539,7 @@ export class Card extends Phaser.GameObjects.Container {
         color: this.isAtkMode ? GOLD_GLOW : "#EAEAEA",
         stroke: "#000000",
         strokeThickness: 10,
+        resolution: 2,
         shadow: {
           offsetX: 0,
           offsetY: 4,
@@ -555,6 +557,7 @@ export class Card extends Phaser.GameObjects.Container {
         color: this.isDefMode ? GOLD_GLOW : "#EAEAEA",
         stroke: "#000000",
         strokeThickness: 10,
+        resolution: 2,
         shadow: {
           offsetX: 0,
           offsetY: 4,
@@ -579,6 +582,7 @@ export class Card extends Phaser.GameObjects.Container {
         color: "#EAEAEA",
         stroke: "#000000",
         strokeThickness: 10,
+        resolution: 2,
         shadow: {
           offsetX: 0,
           offsetY: 4,

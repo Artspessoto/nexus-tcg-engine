@@ -106,6 +106,11 @@ export function DeckPreview({
     });
   }, [allDeckCards, typeFilter, sortBy, sortOrder, getCardTranslation]);
 
+  //silently prefetch phaser engine chunk while the player reviews their deck
+  useEffect(() => {
+    void import("@/game/createPhaserGame");
+  }, []);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {

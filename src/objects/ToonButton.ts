@@ -82,6 +82,7 @@ export class ToonButton extends Phaser.GameObjects.Container {
         fontFamily: this.config.fontFamily,
         fontStyle: isDisplayFont ? "normal" : "bold",
         letterSpacing: 1,
+        resolution: 2,
       })
       .setOrigin(0.5);
 
@@ -102,6 +103,7 @@ export class ToonButton extends Phaser.GameObjects.Container {
           fontFamily: THEME_CONFIG.FONTS.FAMILY_PRIMARY,
           fontStyle: "bold",
           letterSpacing: 1,
+          resolution: 2,
         })
         .setOrigin(0.5)
         .setAlpha(0.85);

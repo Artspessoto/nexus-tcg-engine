@@ -60,6 +60,7 @@ export class DeckView {
         color: "#FFD966",
         stroke: "#000",
         strokeThickness: 4,
+        resolution: 2,
       })
       .setOrigin(0.5)
       .setDepth(DEPTHS.UI_BASE + 1);

@@ -1,12 +1,16 @@
 import Phaser from "phaser";
-import { BootScene, type PhaserLaunchConfig } from "../scenes/BootScene";
+import {
+  BootScene,
+  type PhaserBootCallbacks,
+  type PhaserLaunchConfig,
+} from "../scenes/BootScene";
 import { BattleScene } from "../scenes/BattleScene";
 import { LAYOUT_CONFIG } from "../constants/LayoutConfig";
 import { VersusScene } from "../scenes/VersusScene";
 import { TutorialBoardScene } from "../scenes/TutorialBoardScene";
 import { TutorialUIScene } from "../scenes/TutorialUIScene";
 
-export type { PhaserLaunchConfig };
+export type { PhaserBootCallbacks, PhaserLaunchConfig };
 
 export interface PhaserGameHandle {
   game: Phaser.Game;
@@ -59,7 +63,7 @@ function setupViewportRefresh(game: Phaser.Game): () => void {
       game.scale.refresh();
     };
 
-    // Mobile browsers often fire resize/orientationchange before layout settles
+    //mobile browsers often fire resize/orientationchange before layout settles
     timers.push(window.setTimeout(runRefresh, 150));
     timers.push(window.setTimeout(runRefresh, 350));
   };
@@ -81,6 +85,7 @@ function setupViewportRefresh(game: Phaser.Game): () => void {
 export async function createPhaserGame(
   parent: string | HTMLElement,
   launchConfig: PhaserLaunchConfig,
+  bootCallbacks?: PhaserBootCallbacks,
 ): Promise<PhaserGameHandle> {
   await waitForFonts();
 
@@ -89,7 +94,7 @@ export async function createPhaserGame(
     width: LAYOUT_CONFIG.SCREEN.WIDTH,
     height: LAYOUT_CONFIG.SCREEN.HEIGHT,
     parent,
-    backgroundColor: "#1a1a1a",
+    backgroundColor: "#0c0a08",
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -111,6 +116,9 @@ export async function createPhaserGame(
     callbacks: {
       preBoot: (bootedGame) => {
         bootedGame.registry.set("launchConfig", launchConfig);
+        if (bootCallbacks) {
+          bootedGame.registry.set("bootCallbacks", bootCallbacks);
+        }
       },
     },
     scene: [

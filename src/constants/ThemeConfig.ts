@@ -58,12 +58,14 @@ export const THEME_CONFIG = {
         fontFamily: FONT_DISPLAY,
         color: "#ffcc00",
         letterSpacing: 2,
+        resolution: 2,
       },
       MODAL_CONTENT: {
         fontSize: "20px",
         fontFamily: FONT_PRIMARY,
         color: "#fff",
         align: "center",
+        resolution: 2,
       },
       CARD_NAME: {
         fontSize: "24px",
@@ -71,6 +73,7 @@ export const THEME_CONFIG = {
         color: "#FFFFFF",
         stroke: "#000000",
         strokeThickness: 4,
+        resolution: 2,
       },
       MANA_DISPLAY: {
         fontSize: "34px",
@@ -79,6 +82,7 @@ export const THEME_CONFIG = {
         stroke: "#4D2600",
         strokeThickness: 5,
         align: "center",
+        resolution: 2,
       },
       BANNER_TEXT: {
         fontSize: "28px",
@@ -87,6 +91,7 @@ export const THEME_CONFIG = {
         fontFamily: FONT_DISPLAY,
         stroke: "#000000",
         strokeThickness: 6,
+        resolution: 2,
       },
     },
   },

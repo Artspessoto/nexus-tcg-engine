@@ -82,6 +82,7 @@ export class PlayerStatsView {
         fontSize: "16px",
         fontStyle: "bold",
         color: "#EAEAEA",
+        resolution: 2,
       })
       .setOrigin(0.0);
 
@@ -90,6 +91,7 @@ export class PlayerStatsView {
         fontFamily: THEME_CONFIG.FONTS.FAMILY_DISPLAY,
         fontSize: "18px",
         color: COLORS.GOLD_GLOW,
+        resolution: 2,
       })
       .setOrigin(0, 0.5);
 
@@ -97,6 +99,7 @@ export class PlayerStatsView {
       fontFamily: THEME_CONFIG.FONTS.FAMILY_DISPLAY,
       fontSize: "34px",
       color: COLORS.GOLD_GLOW,
+      resolution: 2,
     };
 
     this.lpText = this.scene.add

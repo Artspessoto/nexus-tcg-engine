@@ -24,6 +24,7 @@ export const CARD_CONFIG = {
       fontStyle: "bold",
       color: "#4a3d28",
       fontFamily: THEME_CONFIG.FONTS.FAMILY_PRIMARY,
+      resolution: 2,
     },
     DESC: {
       fontSize: "12px",
@@ -33,6 +34,7 @@ export const CARD_CONFIG = {
       align: "center",
       fontFamily: THEME_CONFIG.FONTS.FAMILY_PRIMARY,
       fontStyle: "bold",
+      resolution: 2,
     },
     STATS: {
       fontSize: "22px",
@@ -40,6 +42,7 @@ export const CARD_CONFIG = {
       stroke: "#000000",
       strokeThickness: 3,
       fontFamily: THEME_CONFIG.FONTS.FAMILY_DISPLAY,
+      resolution: 2,
     },
   },
 };
