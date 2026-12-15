@@ -2,6 +2,8 @@ import { LAYOUT_CONFIG } from "../constants/LayoutConfig";
 import { THEME_CONFIG } from "../constants/ThemeConfig";
 import { TRANSLATIONS } from "../constants/Translations";
 import { TUTORIAL_STEPS } from "../constants/TutorialScript";
+import { EventBus } from "../events/EventBus";
+import { GameEvent } from "../events/GameEvents";
 import {
   TutorialEvent,
   type CameraFocusPayload,
@@ -483,7 +485,7 @@ export class TutorialUIScene extends Phaser.Scene {
     this.cameras.main.once("camerafadeoutcomplete", () => {
       this.scene.stop("TutorialBoardScene");
       this.scene.stop("TutorialUIScene");
-      this.scene.start("MenuScene");
+      EventBus.emit(GameEvent.RETURN_TO_MENU, {});
     });
   }
 }

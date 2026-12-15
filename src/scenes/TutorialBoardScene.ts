@@ -1450,7 +1450,7 @@ export class TutorialBoardScene extends Phaser.Scene {
     this.cameras.main.once("camerafadeoutcomplete", () => {
       this.scene.stop("TutorialBoardScene");
       this.scene.stop("TutorialUIScene");
-      this.scene.start("MenuScene");
+      EventBus.emit(GameEvent.RETURN_TO_MENU, {});
     });
   }
 }

@@ -75,10 +75,6 @@ export class BootScene extends Phaser.Scene {
       statusText.setText(`${label} ${pct}%`);
     });
 
-    if (!this.textures.exists("background")) {
-      this.load.image("background", "assets/system/menu_background.jpg");
-    }
-
     const hasBattlePack =
       this.textures.exists("battle_ui") &&
       this.textures.exists("card_illustrations_monsters") &&

@@ -934,7 +934,7 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
       }).setDepth(DEPTHS.OVERLAY_BANNER);
 
       menuBtn.on("pointerdown", () => {
-        fadeAndRun(() => this.scene.start("MenuScene"));
+        fadeAndRun(() => EventBus.emit(GameEvent.RETURN_TO_MENU, {}));
       });
 
       const playAgainBtn = new ToonButton(this, {
@@ -985,7 +985,7 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
       }).setDepth(DEPTHS.OVERLAY_BANNER);
 
       giveUpBtn.on("pointerdown", () => {
-        fadeAndRun(() => this.scene.start("MenuScene"));
+        fadeAndRun(() => EventBus.emit(GameEvent.RETURN_TO_MENU, {}));
       });
     } else {
       const menuBtn = new ToonButton(this, {
@@ -998,7 +998,7 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
       }).setDepth(DEPTHS.OVERLAY_BANNER);
 
       menuBtn.on("pointerdown", () => {
-        fadeAndRun(() => this.scene.start("MenuScene"));
+        fadeAndRun(() => EventBus.emit(GameEvent.RETURN_TO_MENU, {}));
       });
     }
   }

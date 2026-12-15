@@ -1,13 +1,7 @@
 import Phaser from "phaser";
 import { BootScene, type PhaserLaunchConfig } from "../scenes/BootScene";
-import { MenuScene } from "../scenes/MenuScene";
-import { NameScene } from "../scenes/NameScene";
-import { GuideScene } from "../scenes/GuideScene";
 import { BattleScene } from "../scenes/BattleScene";
-import { GraveyardScene } from "../scenes/GraveyardScene";
 import { LAYOUT_CONFIG } from "../constants/LayoutConfig";
-import { DeckPreviewScene } from "../scenes/DeckPreviewScene";
-import { PauseScene } from "../scenes/PauseScene";
 import { VersusScene } from "../scenes/VersusScene";
 import { TutorialBoardScene } from "../scenes/TutorialBoardScene";
 import { TutorialUIScene } from "../scenes/TutorialUIScene";
@@ -108,10 +102,7 @@ export async function createPhaserGame(
     render: {
       antialias: true,
       roundPixels: false,
-      mipmapFilter: "LINEAR_MIPMAP_LINEAR"
-    },
-    dom: {
-      createContainer: true,
+      mipmapFilter: "LINEAR_MIPMAP_LINEAR",
     },
     input: {
       gamepad: true,
@@ -124,16 +115,10 @@ export async function createPhaserGame(
     },
     scene: [
       BootScene,
-      MenuScene,
+      VersusScene,
+      BattleScene,
       TutorialBoardScene,
       TutorialUIScene,
-      NameScene,
-      GuideScene,
-      BattleScene,
-      GraveyardScene,
-      DeckPreviewScene,
-      VersusScene,
-      PauseScene,
     ],
   };
 
