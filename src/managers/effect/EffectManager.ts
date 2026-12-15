@@ -366,11 +366,19 @@ export class EffectManager implements IEffectManager {
     this.pendingEffect = effect;
     this.pendingSource = source;
 
-    this.context.engine.scene.launch("GraveyardScene", {
-      cards: validCards,
+    EventBus.emit(GameEvent.OPEN_GRAVEYARD, {
+      cards: validCards.map((c) => c.getCardData()),
       isSelectionMode: true,
-      onSelect: async (selectedCard: Card) => {
-        await this.handleCardSelection(selectedCard);
+      onSelect: (selectedIndex: number) => {
+        const selectedCard = validCards[selectedIndex];
+        if (selectedCard) {
+          void this.handleCardSelection(selectedCard);
+        }
+      },
+      onClose: () => {
+        if (this.isSelectingTarget && effect.targetSide !== "BOTH") {
+          this.cancelTargeting();
+        }
       },
     });
 

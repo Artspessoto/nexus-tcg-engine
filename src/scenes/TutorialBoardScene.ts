@@ -10,7 +10,6 @@ import {
 } from "../events/TutorialEvents";
 import { LanguageManager } from "../managers/language/LanguageManager";
 import { Card } from "../objects/Card";
-import { CardDetailsModal } from "../objects/CardDetailsModal";
 import { ToonButton } from "../objects/ToonButton";
 import type {
   GameSide,
@@ -643,25 +642,19 @@ export class TutorialBoardScene extends Phaser.Scene {
                   targetTextKey: "step_11b",
                 });
               
-              const cardData = card.getCardData()
-              EventBus.emit(GameEvent.OPEN_CARD_DETAILS, { data: cardData });
-              const modal = new CardDetailsModal(this, {
-                cardData,
-                owner: "PLAYER",
-                originalOwner: "PLAYER",
-                location: "FIELD",
-              });
+              EventBus.emit(GameEvent.OPEN_CARD_DETAILS, {
+                data: card.getCardData(),
+                onClose: () => {
+                  card.setDepth(THEME_CONFIG.DEPTHS.UI_BASE);
+                  if (card.visualElements)
+                    card.visualElements.setDepth(THEME_CONFIG.DEPTHS.UI_BASE);
 
-              modal.once("destroy", () => {
-                card.setDepth(THEME_CONFIG.DEPTHS.UI_BASE);
-                if (card.visualElements)
-                  card.visualElements.setDepth(THEME_CONFIG.DEPTHS.UI_BASE);
-
-                this.scene
-                  .get("TutorialUIScene")
-                  .events.emit(TutorialEvent.FORCE_UI_STEP, {
-                    targetTextKey: "step_12",
-                  });
+                  this.scene
+                    .get("TutorialUIScene")
+                    .events.emit(TutorialEvent.FORCE_UI_STEP, {
+                      targetTextKey: "step_12",
+                    });
+                },
               });
             },
           },
@@ -717,22 +710,18 @@ export class TutorialBoardScene extends Phaser.Scene {
                   targetTextKey: "step_13b",
                 });
 
-              this.scene.launch("GraveyardScene", {
-                cards: graveyardCards,
-              });
-
-              //keep TutorialUIScene on top so the dialogue tooltip renders above the newly launched GraveyardScene
-              //without this, the text box appears below the scene.
-              this.scene.bringToTop("TutorialUIScene");
-
-              const graveyardScene = this.scene.get("GraveyardScene");
-              graveyardScene.events.once("shutdown", () => {
-                const nextStep = fieldCard?.isFaceDown ? "step_13c" : "step_14";
-                this.scene
-                  .get("TutorialUIScene")
-                  .events.emit(TutorialEvent.FORCE_UI_STEP, {
-                    targetTextKey: nextStep,
-                  });
+              EventBus.emit(GameEvent.OPEN_GRAVEYARD, {
+                cards: graveyardCards.map((c) => c.getCardData()),
+                onClose: () => {
+                  const nextStep = fieldCard?.isFaceDown
+                    ? "step_13c"
+                    : "step_14";
+                  this.scene
+                    .get("TutorialUIScene")
+                    .events.emit(TutorialEvent.FORCE_UI_STEP, {
+                      targetTextKey: nextStep,
+                    });
+                },
               });
             },
           },

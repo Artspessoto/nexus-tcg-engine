@@ -433,9 +433,11 @@ describe("EffectManager", () => {
       expect(cancelSpy).toHaveBeenCalledWith({ source, type: "EFFECT" });
     });
 
-    it("should warn when no valid revive target exists and launch GraveyardScene when available", async () => {
+    it("should warn when no valid revive target exists and emit OPEN_GRAVEYARD when available", async () => {
       const noticeSpy = vi.fn();
+      const graveyardSpy = vi.fn();
       EventBus.on(GameEvent.NOTICE_REQUESTED, noticeSpy);
+      EventBus.on(GameEvent.OPEN_GRAVEYARD, graveyardSpy);
 
       const reviveCard = makeCard({
         type: "SPELL",
@@ -450,15 +452,14 @@ describe("EffectManager", () => {
       await effectManager.applyCardEffect(reviveCard);
       expect(noticeSpy).toHaveBeenCalledTimes(1);
 
-      // Populate graveyard -> launches GraveyardScene
+      // Populate graveyard -> emits OPEN_GRAVEYARD in selection mode
       const deadMonster = makeCard({ type: "MONSTER", atk: 40 });
       context.field.graveyardSlot.PLAYER = [deadMonster];
 
       const pending = effectManager.applyCardEffect(reviveCard);
-      expect(context.engine.scene.launch).toHaveBeenCalledWith(
-        "GraveyardScene",
+      expect(graveyardSpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          cards: [deadMonster],
+          cards: [deadMonster.getCardData()],
           isSelectionMode: true,
         }),
       );
@@ -485,7 +486,7 @@ describe("EffectManager", () => {
         { owner: "PLAYER", location: "GRAVEYARD" },
       );
       await effectManager.handleGlobalClick(graveyardCard);
-      expect(context.engine.scene.launch).toHaveBeenCalledTimes(2);
+      expect(graveyardSpy).toHaveBeenCalledTimes(2);
 
       // Clicking empty opponent graveyard shows neutral notice
       effectManager.onGraveyardClicked("OPPONENT");

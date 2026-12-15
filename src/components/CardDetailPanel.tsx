@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 export interface CardDetailPanelProps {
   card: CardData;
   effectOnly?: boolean; //show desc + effect or just effect text
+  layout?: "vertical" | "horizontal";
   className?: string;
 }
 
@@ -36,6 +37,7 @@ export function CardDetailPanel({
   card,
   className,
   effectOnly,
+  layout = "vertical",
 }: CardDetailPanelProps) {
   const { t, getCardTranslation } = useLanguage();
   const { name, description } = getCardTranslation(card.id);
@@ -47,6 +49,7 @@ export function CardDetailPanel({
 
   const isEffectMonster = card.type === "EFFECT_MONSTER";
   const primaryType = isEffectMonster ? "MONSTER" : card.type;
+  const isHorizontal = layout === "horizontal";
 
   const accent =
     card.type === "SPELL"
@@ -62,61 +65,92 @@ export function CardDetailPanel({
   return (
     <div
       className={cn(
-        "flex flex-col items-center gap-2.5 text-center tall:gap-3",
+        isHorizontal
+          ? "flex flex-row items-center gap-5 text-left tall:gap-7"
+          : "flex flex-col items-center gap-2.5 text-center tall:gap-3",
         className,
       )}
     >
-      <ToonCard card={card} className="w-36 tall:w-48" />
-      <h2 className="font-heading text-xl font-normal text-white tall:text-2xl">
-        {name}
-      </h2>
-      <div className="flex flex-wrap justify-center gap-2">
-        <span
+      <ToonCard
+        card={card}
+        className={isHorizontal ? "w-40 shrink-0 tall:w-56" : "w-36 tall:w-48"}
+      />
+
+      <div
+        className={cn(
+          "flex flex-col gap-2.5 tall:gap-3",
+          isHorizontal ? "min-w-0 flex-1 items-start" : "w-full items-center",
+        )}
+      >
+        <h2
           className={cn(
-            "rounded-full border-2 bg-[#242424]/95 px-3 py-0.5 text-xs font-bold text-white uppercase",
-            BADGE_BORDER[primaryType],
+            "font-heading font-normal text-white",
+            isHorizontal
+              ? "text-2xl tracking-wide tall:text-3xl"
+              : "text-xl tall:text-2xl",
           )}
         >
-          {typeText[primaryType]}
-        </span>
-        {isEffectMonster && (
+          {name}
+        </h2>
+
+        <div
+          className={cn(
+            "flex flex-wrap gap-2",
+            isHorizontal ? "justify-start" : "justify-center",
+          )}
+        >
           <span
             className={cn(
               "rounded-full border-2 bg-[#242424]/95 px-3 py-0.5 text-xs font-bold text-white uppercase",
-              BADGE_BORDER.EFFECT,
+              BADGE_BORDER[primaryType],
             )}
           >
-            {typeText.EFFECT}
+            {typeText[primaryType]}
           </span>
-        )}
-      </div>
-
-      {lore && (!effectOnly || !effectBody) && (
-        <p className="text-center text-xs italic text-[#a89f91] tall:text-sm">
-          "{lore}"
-        </p>
-      )}
-
-      {effectBody && (
-        <div
-          className={cn(
-            "w-full rounded-lg border border-l-4 bg-[#211c17]/95 px-3 py-2.5 text-left",
-            accent.box,
+          {isEffectMonster && (
+            <span
+              className={cn(
+                "rounded-full border-2 bg-[#242424]/95 px-3 py-0.5 text-xs font-bold text-white uppercase",
+                BADGE_BORDER.EFFECT,
+              )}
+            >
+              {typeText.EFFECT}
+            </span>
           )}
-        >
+        </div>
+
+        {lore && (!effectOnly || !effectBody) && (
           <p
             className={cn(
-              "text-[11px] font-bold tracking-wider uppercase",
-              accent.label,
+              "text-xs italic text-[#a89f91] tall:text-sm",
+              isHorizontal ? "text-left" : "text-center",
             )}
           >
-            {effectHeader}
+            "{lore}"
           </p>
-          <p className="mt-1 text-xs leading-snug font-bold text-white tall:text-sm">
-            {effectBody}
-          </p>
-        </div>
-      )}
+        )}
+
+        {effectBody && (
+          <div
+            className={cn(
+              "w-full rounded-lg border border-l-4 bg-[#211c17]/95 px-3 py-2.5 text-left",
+              accent.box,
+            )}
+          >
+            <p
+              className={cn(
+                "text-[11px] font-bold tracking-wider uppercase",
+                accent.label,
+              )}
+            >
+              {effectHeader}
+            </p>
+            <p className="mt-1 text-xs leading-snug font-bold text-white tall:text-sm">
+              {effectBody}
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

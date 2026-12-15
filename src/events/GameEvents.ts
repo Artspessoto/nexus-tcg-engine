@@ -43,6 +43,7 @@ export enum GameEvent {
   RESPONSE_WINDOW_OPENED = "RESPONSE_WINDOW_OPENED",
   RESPONSE_WINDOW_CLOSED = "RESPONSE_WINDOW_CLOSED",
   OPEN_CARD_DETAILS = "OPEN_CARD_DETAILS",
+  OPEN_GRAVEYARD = "OPEN_GRAVEYARD",
 
   //EFFECTS
   EFFECT_ACTIVATED = "EFFECT_ACTIVATED",
@@ -61,7 +62,8 @@ export enum GameEvent {
 export const REACT_BRIDGE_EVENTS: ReadonlySet<GameEvent> = new Set([
   GameEvent.RETURN_TO_MENU,
   GameEvent.GAME_PAUSED,
-  GameEvent.OPEN_CARD_DETAILS
+  GameEvent.OPEN_CARD_DETAILS,
+  GameEvent.OPEN_GRAVEYARD,
 ]);
 
 export type PhaseChangedPayload = {
@@ -171,7 +173,15 @@ export type ResponseWindowClosedPayload = {
 
 export type OpenCardDetailsPayload = {
   data: CardData;
-}
+  onClose?: () => void;
+};
+
+export type OpenGraveyardPayload = {
+  cards: CardData[];
+  isSelectionMode?: boolean;
+  onSelect?: (index: number) => void;
+  onClose?: () => void;
+};
 
 export interface GameEventMap {
   [GameEvent.PHASE_CHANGED]: PhaseChangedPayload;
@@ -208,4 +218,5 @@ export interface GameEventMap {
   [GameEvent.RESPONSE_WINDOW_CLOSED]: ResponseWindowClosedPayload;
   [GameEvent.RETURN_TO_MENU]: Record<string, never>;
   [GameEvent.OPEN_CARD_DETAILS]: OpenCardDetailsPayload;
+  [GameEvent.OPEN_GRAVEYARD]: OpenGraveyardPayload;
 }

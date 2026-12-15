@@ -194,6 +194,7 @@ export const createMockBattleContext = (): IBattleContext => {
       zone_occupied: "Zona ocupada",
       insufficient_mana: "Mana insuficiente",
       turn_label: "Turno",
+      graveyard: "CEMITÉRIO",
       revive: "REVIVER",
       battle_buttons: {
         end_turn: "",

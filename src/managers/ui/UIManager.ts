@@ -12,7 +12,6 @@ import type {
   PlacementMode,
   TranslationStructure,
 } from "../../types/GameTypes";
-import { CardDetailsModal } from "../../objects/CardDetailsModal";
 import { PlayerStatsView } from "../../view/PlayerStatsView";
 import { NoticeBannerView } from "../../view/NoticeBannerView";
 import { ActionMenuView, type MenuOption } from "../../view/ActionMenuView";
@@ -303,7 +302,9 @@ export class UIManager implements IUIManager {
         label: buttonTexts.details,
         offsetX: 70,
         action: () => {
-          this.context.engine.scene.launch("GraveyardScene", graveyardCards);
+          EventBus.emit(GameEvent.OPEN_GRAVEYARD, {
+            cards: graveyardCards.map((c) => c.getCardData()),
+          });
         },
       },
     ];
@@ -434,14 +435,8 @@ export class UIManager implements IUIManager {
       label: buttonTexts.details,
       offsetX: -70,
       action: () => {
-        const cardData = card.getCardData();
-
-        EventBus.emit(GameEvent.OPEN_CARD_DETAILS, { data: cardData });
-        new CardDetailsModal(this.context.engine, {
-          cardData,
-          owner: card.owner,
-          originalOwner: card.originalOwner,
-          location: card.location,
+        EventBus.emit(GameEvent.OPEN_CARD_DETAILS, {
+          data: card.getCardData(),
           onClose: () => {
             this.context.getHand("PLAYER").showHand();
           },
