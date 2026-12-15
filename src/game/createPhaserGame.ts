@@ -107,7 +107,8 @@ export async function createPhaserGame(
     },
     render: {
       antialias: true,
-      roundPixels: true,
+      roundPixels: false,
+      mipmapFilter: "LINEAR_MIPMAP_LINEAR"
     },
     dom: {
       createContainer: true,
