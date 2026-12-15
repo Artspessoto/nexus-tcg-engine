@@ -7,37 +7,6 @@ export const LAYOUT_CONFIG = {
     MAX_WIDTH: 2560,
     MAX_HEIGHT: 1440,
   },
-  MENU: {
-    TITLE_Y: 150,
-    SUBTITLE_Y: 260,
-    DIFF_BUTTONS: {
-      Y: 360,
-      SPACING: 180,
-      WIDTH: 150,
-      HEIGHT: 70,
-    },
-    ACTIONS: {
-      START_Y: 520,
-      GUIDE_Y: 590,
-    },
-    LANG_PICKER: {
-      PT_X: 1150,
-      EN_X: 1210,
-      Y: 50,
-    },
-    FULLSCREEN_BUTTON: {
-      X: 58,
-      Y: 61,
-      WIDTH: 44,
-      HEIGHT: 38,
-    },
-  },
-  NAME_INPUT: {
-    TITLE_Y: 200,
-    DOM_Y: 350,
-    CONFIRM_Y: 480,
-    BACK_Y: 560,
-  },
   BATTLE: {
     PHASE_BUTTON: { x: 1120, y: 406, width: 200, height: 60 },
     PAUSE_BUTTON: { x: 1130, y: 30, width: 60, height: 40 },
@@ -101,31 +70,6 @@ export const LAYOUT_CONFIG = {
       X: 30,
       Y_PLAYER: 570,
       Y_OPPONENT: 30,
-    },
-  },
-  MODAL: {
-    DEFAULT_WIDTH: 800,
-    DEFAULT_HEIGHT: 550,
-    GUIDE: {
-      TITLE_Y: 160,
-      CONTENT_Y: 360,
-      CLOSE_Y: 580,
-    },
-    DETAIL: {
-      WIDTH: 800,
-      HEIGHT: 500,
-      CARD_X_OFFSET: 200,
-      TEXT_X_OFFSET: 380,
-      TEXT_START_Y: 60,
-    },
-    LIST: {
-      WIDTH: 800,
-      HEIGHT: 600,
-      GRID_WIDTH: 500,
-      DETAIL_WIDTH: 300,
-      COLS: 4,
-      CELL_HEIGHT: 125,
-      TEXT_Y_START: 380,
     },
   },
 };
