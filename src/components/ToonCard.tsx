@@ -47,7 +47,7 @@ export function ToonCard({ card, className }: ToonCardProps) {
   return (
     <div
       className={cn(
-        "relative aspect[3/4] w-full select-none @container",
+        "relative aspect-3/4 w-full select-none @container",
         className,
       )}
       aria-label={translation.name}
@@ -58,7 +58,7 @@ export function ToonCard({ card, className }: ToonCardProps) {
       {/*monster or support image*/}
       {illustrationAtlas && card.imageKey && (
         <div className="pointer-events-none absolute top-[5.5%] left-[9%] h-[58%] w-[82%] overflow-hidden rounded-t-[50%_28%]">
-          <div className="absolute top-[55%] left-1/2 aspect[2/3] w-[104%] -translate-x-1/2 -translate-y-1/2">
+          <div className="absolute top-[55%] left-1/2 aspect-2/3 w-[104%] -translate-x-1/2 -translate-y-1/2">
             <AtlasSprite atlas={illustrationAtlas} frame={card.imageKey} />
           </div>
         </div>
