@@ -120,7 +120,7 @@ _Opponent resource zones mirror the player's layout vertically (`Top Left` for L
 
 The game follows a linear flow inspired by _battle-rush_ systems:
 
-1. **Menu & Setup (`MenuScene` → `NameScene` → `DeckPreviewScene` → `VersusScene`):** Choose difficulty/language, set player name, inspect the 20-card deck, and transition into battle.
+1. **Menu & Setup (`MainMenu` → `PlayerName` → `DeckPreview` → `VersusScene`):** Choose difficulty/language, set player name, inspect and filter the 20-card deck, and transition into battle.
 2. **Battle Scene (`BattleScene`):** Opens with a **Coin Flip** (`CoinFlipModal`) to decide Turn 1 order, followed by the 5-card initial draw and the 4-phase turn loop (`DRAW` → `MAIN` → `BATTLE` → `CHANGE_TURN`).
 3. **Result Flow:**
    - **Victory:** Duel victory state *(Planned for Campaign Mode: direct transition to the Reward Screen to pick 1 of 3 cards + mandatory substitution)*.

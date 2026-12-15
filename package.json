@@ -5,8 +5,11 @@
   "type": "module",
   "author": "Arthur Martins Lopes Spessoto <artspessoto@gmail.com>",
   "license": "MIT",
-  "description": "Toon Castle is a strategic roguelike card game built with Phaser and TypeScript, featuring event-driven architecture and a weighted heuristic AI.",
+  "description": "Toon Castle is a strategic browser Trading Card Game (TCG) built with React 19, TypeScript, Tailwind CSS v4, and Phaser 3, featuring an event-driven architecture and a weighted heuristic AI.",
   "keywords": [
+    "react",
+    "tailwindcss",
+    "shadcn-ui",
     "phaser3",
     "typescript",
     "event-driven",
@@ -52,7 +55,6 @@
     "vitest": "^4.0.18"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.90.0",

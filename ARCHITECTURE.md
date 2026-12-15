@@ -8,11 +8,29 @@ This project goes beyond being a tactical card game. Its primary goal is to impl
 
 ```mermaid
 graph TD
-    subgraph Engine["Engine & Scenes (Phaser 3)"]
-        MS[MenuScene]
-        TS[Tutorial Scenes]
+    subgraph ReactUI["UI Shell & Overlays (React 19 + Tailwind CSS v4 + Radix/shadcn)"]
+        APP["App (Screen State Machine)"]
+        SCR["Screens (MainMenu, PlayerName, DeckPreview)"]
+        PG["PhaserGame (Lazy Engine Wrapper)"]
+        BO["BattleOverlays (PauseModal, CardDetailsModal, GraveyardModal)"]
+        LC["LanguageContext / useLanguage"]
+        AT["atlasLoader + AtlasSprite + ToonCard"]
+        APP --> SCR
+        APP --> PG
+        PG --> BO
+        SCR -.-> AT
+        BO -.-> AT
+    end
+
+    subgraph Engine["Game Engine & Scenes (Lazy-Loaded Phaser 3)"]
+        BOOT[BootScene]
+        VS[VersusScene]
+        TS["TutorialBoardScene & TutorialUIScene"]
         BS[BattleScene]
-        OS["Setup & Overlay Scenes (Name, DeckPreview, Versus, Pause, Graveyard)"]
+        PG -->|Dynamic import| BOOT
+        BOOT --> VS
+        VS --> BS
+        BOOT --> TS
     end
 
     subgraph Core["Battle Context (IBattleContext — State & Managers)"]
@@ -51,10 +69,14 @@ graph TD
     end
 
     %% Input and AI orchestration
-    Player((Player)) -->|Interacts| IM
+    Player((Player)) -->|Interacts| APP
+    Player -->|Plays board| IM
     IM -->|Delegates| BS
     BS -->|Triggers turn| AM
     CM -->|Requests combat response| AM
+
+    %% i18n bridge
+    LC <-->|Syncs| LM
 
     %% Analyzers used exclusively by AI layers
     STR -.-> AN
@@ -65,13 +87,17 @@ graph TD
 
     %% EventBus emissions
     BS -.->|Emits| EB
+    TS -.->|Emits| EB
     HM -.->|Emits| EB
     FM -.->|Emits| EB
     CM -.->|Emits| EB
     EM -.->|Emits| EB
     UI -.->|Emits| EB
+    BO -.->|GAME_RESUMED| EB
 
     %% EventBus subscriptions
+    EB -.->|REACT_BRIDGE_EVENTS| PG
+    EB -.->|REACT_BRIDGE_EVENTS| BO
     EB -.->|Notifies| BS
     EB -.->|Notifies| UI
     EB -.->|Notifies| PM
@@ -106,16 +132,23 @@ Managers act as the application/service layer (`src/managers/`), implementing in
 - `HandManager` manages hand limits, card removal, and hand layout updates.
 - `BattleScene` coordinates mana deduction (`GameState`) and triggers card effects (`EffectManager`) or combat (`CombatManager`).
 
-### Scenes & Presentation Components (`Scenes`, `Objects`, `View`)
+### React UI Shell & Hybrid Bridge (`Screens`, `Components`, `PhaserGame`)
 
-- **Scenes (`src/scenes/`):** Manage the Phaser 3 lifecycle (`preload`, `create`, scene transitions), camera/overlay layers, and scene-level coordination (`MenuScene`, `BattleScene`, `TutorialBoardScene`, `TutorialUIScene`, `DeckPreviewScene`, `GraveyardScene`, `PauseScene`, `VersusScene`, `NameScene`).
-- **UI Components (`src/objects/`, `src/view/`):** Components like `ToonButton`, `DecisionModal`, `CardDetailsModal`, and `PlayerStatsView` live in the presentation layer and extend Phaser containers to handle rendering and animations without owning game rules.
+- **Screen Flow (`src/App.tsx`, `src/screens/`):** A typed discriminated-union state machine (`menu` → `playerName` → `deckPreview` → `phaser`) drives full-bleed responsive screens (`MainMenu`, `PlayerName`, `DeckPreview`) and the mobile portrait `RotateOverlay` without loading Phaser until the player starts a duel or tutorial.
+- **Lazy Engine Wrapper (`src/PhaserGame.tsx`, `src/game/createPhaserGame.ts`):** Dynamically imports and mounts the Phaser 3 instance inside `#game-container` (over an ambient stone backdrop), passes `PhaserLaunchConfig` through Phaser's `registry`, and safely destroys the engine + battle event listeners on unmount.
+- **Battle Modals (`src/components/modals/`):** `BattleOverlays` subscribes to `REACT_BRIDGE_EVENTS` (`GAME_PAUSED`, `OPEN_CARD_DETAILS`, `OPEN_GRAVEYARD`, `RETURN_TO_MENU`) and renders accessible Radix/shadcn `Dialog` overlays (`PauseModal`, `CardDetailsModal`, `GraveyardModal`) above the WebGL canvas using pure `CardData` payloads (never leaking Phaser `Card` instances into React).
+- **Shared Texture Atlases (`src/lib/atlasLoader.ts`, `src/components/AtlasSprite.tsx`, `src/components/ToonCard.tsx`):** A deduplicated, cached loader reads the same Phaser 3 JSON multiatlases (`texture.json`, `monsters.json`, `supports.json`) to render scalable CSS cards in React with zero duplicated image assets and shared browser HTTP cache.
+
+### Phaser Scenes & Presentation Components (`Scenes`, `Objects`, `View`)
+
+- **Scenes (`src/scenes/`):** Manage the Phaser 3 lifecycle (`preload`, `create`, scene transitions), camera/overlay layers, and scene-level coordination across the 5 game scenes (`BootScene`, `VersusScene`, `BattleScene`, `TutorialBoardScene`, `TutorialUIScene`).
+- **Battle UI Objects (`src/objects/`, `src/view/`):** Components like `ToonButton`, `DecisionModal`, `CoinFlipModal`, `FullscreenButton`, `ActionMenuView`, `DeckView`, and `PlayerStatsView` handle in-canvas battle HUD rendering and animations without owning game rules.
 - **Card View Wrapper (`Card`):** `Card` (`src/objects/Card.ts`) acts as the Phaser 3 presentation container (`CardView`), composing `ICardModel` (`this.model`) for runtime state while owning sprites, stat badges, highlights, and animations.
 
 ### Cross-Cutting Infrastructure (`TypedEventBus` & `LanguageManager`)
 
-- **TypedEventBus (`src/events/EventBus.ts`):** A pure TypeScript generic event bus (`Map`/`Set` backed by `GameEventMap`) with zero dependency on Phaser. It provides compile-time payload safety for `on`, `once`, `off`, `emit`, and `removeAllListeners` across scenes and managers.
-- **LanguageManager (`src/managers/language/LanguageManager.ts`):** Singleton managing runtime `EN` / `PT-BR` localization.
+- **TypedEventBus (`src/events/EventBus.ts`):** A pure TypeScript generic event bus (`Map`/`Set` backed by `GameEventMap`) with zero dependency on Phaser. It provides compile-time payload safety for `on`, `once`, `off`, `emit`, `removeAllListeners`, and `clearBattleListeners()` (which cleans up Phaser battle listeners on scene `shutdown`/`destroy` while preserving `REACT_BRIDGE_EVENTS` owned by React).
+- **LanguageManager & LanguageContext (`src/managers/language/`, `src/context/LanguageContext.tsx`):** Singleton managing runtime `EN` / `PT-BR` localization, exposed reactively to React components via `useLanguage()`.
 
 **Example flow (combat LP resolution):**
 

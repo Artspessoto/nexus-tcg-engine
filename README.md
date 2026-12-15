@@ -1,16 +1,16 @@
 # Toon Castle — Nexus TCG Engine
 
-**Open-source browser Trading Card Game (TCG) engine built with TypeScript, Phaser 3, and a weighted heuristic AI.**
+**Open-source browser Trading Card Game (TCG) built with React 19, TypeScript, Tailwind CSS v4, Phaser 3, and a weighted heuristic AI.**
 
 > **Play Live Demo:** [https://nexus-tcg-core.vercel.app/](https://nexus-tcg-core.vercel.app/)
 >
-> *Status: Active development (`v0.6.x`) — core battle engine, tutorial, and AI are playable; remaining card illustrations are still being finalized.*
+> *Status: Active development (`v0.7.x`) — hybrid React + Phaser architecture, core battle engine, interactive tutorial, and heuristic AI are live and playable.*
 
 ---
 
 ## Overview
 
-**Toon Castle** (powered by `nexus-tcg-engine`) is an open-source, turn-based HTML5 Trading Card Game (TCG) engineered to explore structured state orchestration, typed event-driven communication, and non-trivial game AI in the browser — running completely client-side on Phaser 3 and TypeScript.
+**Toon Castle** (powered by `nexus-tcg-engine`) is an open-source, turn-based HTML5 Trading Card Game (TCG) engineered to explore hybrid UI/game-engine orchestration, structured state management, typed event-driven communication, and non-trivial game AI in the browser — running completely client-side with a **React 19 + Tailwind CSS v4** UI shell and a **lazy-loaded Phaser 3** battle engine.
 
 ## Preview
 
@@ -22,10 +22,11 @@
 
 ## Engineering Highlights
 
+- **Hybrid React + Lazy-Loaded Phaser 3 Architecture ([`src/App.tsx`](./src/App.tsx), [`src/PhaserGame.tsx`](./src/PhaserGame.tsx), [`src/components/modals/BattleOverlays.tsx`](./src/components/modals/BattleOverlays.tsx)):** Full-bleed responsive screens (`MainMenu`, `PlayerName`, `DeckPreview`) and accessible Radix/shadcn battle modals (`PauseModal`, `CardDetailsModal`, `GraveyardModal`) run in React 19 + Tailwind CSS v4 while Phaser 3 is dynamically imported only when entering battle or tutorial — sharing the exact same WebP texture atlases between CSS (`AtlasSprite` / `ToonCard`) and WebGL.
 - **Weighted Heuristic AI ([`src/managers/ai/`](./src/managers/ai/)):** Modular decision pipeline using **Strategy**, **Evaluator**, **Scorer**, and **Analyzer** layers operating over `FieldSnapshot` views to evaluate board advantage, lethal threats, mana efficiency, and combat responses across `EASY` and `MEDIUM` difficulty profiles.
-- **Type-Safe Event Bus ([`src/events/EventBus.ts`](./src/events/EventBus.ts), [`src/events/GameEvents.ts`](./src/events/GameEvents.ts)):** Generic `TypedEventBus` backed by a `GameEventMap` contract for compile-time payload safety across managers and UI views.
+- **Type-Safe Event Bus ([`src/events/EventBus.ts`](./src/events/EventBus.ts), [`src/events/GameEvents.ts`](./src/events/GameEvents.ts)):** Generic `TypedEventBus` backed by a `GameEventMap` contract for compile-time payload safety across Phaser managers and React overlays, with `REACT_BRIDGE_EVENTS` isolation on battle teardown.
 - **Asynchronous Combat & Effect Engine ([`src/managers/combat/`](./src/managers/combat/), [`src/managers/effect/`](./src/managers/effect/)):** Multi-phase turn lifecycle (`DRAW` → `MAIN` → `BATTLE` → `CHANGE_TURN`), promise-based target selection and trap response windows, and combat passive mechanics (`Taunt`, `Piercing`, `Lifesteal`).
-- **Interactive Tutorial & i18n ([`src/managers/language/`](./src/managers/language/), [`src/constants/Translations.ts`](./src/constants/Translations.ts)):** Scripted step-by-step onboarding board and runtime `EN` / `PT-BR` localization.
+- **Interactive Tutorial & i18n ([`src/context/LanguageContext.tsx`](./src/context/LanguageContext.tsx), [`src/managers/language/`](./src/managers/language/)):** Scripted step-by-step onboarding board and runtime `EN` / `PT-BR` localization synchronized across React and Phaser.
 - **Automated Quality Gates:** Strict TypeScript (`strict`, `noUnusedLocals`, `noUnusedParameters`), ESLint 9 flat config, Prettier, Vitest + v8 coverage, Husky hooks (`pre-commit`, `commit-msg`, `pre-push`), Commitlint (Conventional Commits), GitHub Actions CI, and automated version tagging & GitHub Releases.
 
 ---
@@ -41,9 +42,17 @@
 
 ```text
 src/
-├── domain/          # Core game state (LP, mana, turns, phases, decks)
-├── events/          # TypedEventBus and strongly typed GameEventMap
-├── interfaces/      # Service contracts (IBattleContext, IGameState)
+├── screens/         # Full-screen React flows (MainMenu, PlayerName, DeckPreview)
+├── components/      # Reusable React UI (ToonPanel, ToonCard, AtlasSprite, CardGridPanel, CardDetailPanel, RotateOverlay)
+│   ├── modals/      # Battle overlays (BattleOverlays, PauseModal, CardDetailsModal, GraveyardModal)
+│   └── ui/          # shadcn/ui + Radix primitives (Button, Dialog, Input)
+├── context/         # React LanguageContext synchronized with LanguageManager
+├── hooks/           # Custom React hooks (useLanguage)
+├── lib/             # Cached WebP texture atlas loader (atlasLoader) and class-name utils
+├── game/            # Lazy-loaded Phaser 3 bootstrap and viewport lifecycle (createPhaserGame)
+├── domain/          # Framework-independent game state (GameState, CardModel)
+├── events/          # TypedEventBus, strongly typed GameEventMap, and React bridge event set
+├── interfaces/      # Service contracts (IBattleContext, IGameState, ICardModel)
 ├── managers/
 │   ├── ai/          # Modular AI (AIManager, Strategies, Evaluators, Scorers, Analyzers)
 │   ├── combat/      # Attack declaration, damage resolution, passives
@@ -53,16 +62,16 @@ src/
 │   ├── deck/        # Deck management and graveyard tracking
 │   ├── input/       # Pointer/keyboard interactions and drag-and-drop
 │   ├── phase/       # Turn & phase state machine
-│   ├── ui/          # HUD updates, notices, action menus
-│   ├── log/         # Battle event log tracking (in progress)
+│   ├── ui/          # Battle HUD updates, notices, action menus
+│   ├── log/         # Battle event log tracking
 │   └── language/    # Runtime i18n singleton (EN / PT-BR)
-├── objects/         # Interactive game entities (Card, Modals, ToonButton)
-├── scenes/          # Phaser 3 scenes (Menu, Name, Versus, Battle, Tutorial, DeckPreview, Graveyard, Guide, Pause)
-├── view/            # Reusable HUD view components
+├── objects/         # Interactive Phaser entities (Card, ToonButton, CoinFlipModal, DecisionModal, FullscreenButton)
+├── scenes/          # Phaser 3 game scenes (Boot, Versus, Battle, TutorialBoard, TutorialUI)
+├── view/            # Reusable Phaser battle HUD views (ActionMenuView, DeckView, PlayerStatsView)
 ├── constants/       # Card database, AI weights, layout, theme, translations
 ├── types/           # Domain, effect, strategy, and analyzer type definitions
 ├── test/            # Vitest setup and shared test mocks
-└── utils/           # DeckGenerator, Logger, TranslationUtils
+└── utils/           # DeckGenerator, BattleVfx, CardTextUtils, Logger, TranslationUtils
 ```
 
 ---
@@ -71,7 +80,8 @@ src/
 
 | Category | Tools |
 | :--- | :--- |
-| **Core** | TypeScript 5.9, Phaser 3.90, Vite 7 |
+| **UI & Styling** | React 19, Tailwind CSS v4, Radix UI / shadcn/ui, Lucide Icons |
+| **Game Engine & Core** | TypeScript 5.9, Phaser 3.90, Vite 7 |
 | **Testing** | Vitest 4, `@vitest/coverage-v8`, jsdom |
 | **Code Quality** | ESLint 9 (flat config), Prettier, Husky, Commitlint |
 | **CI/CD & Hosting** | GitHub Actions (CI + automated Releases), Vercel |
@@ -117,16 +127,17 @@ npm run dev
 - [x] Interactive tutorial and `EN` / `PT-BR` localization
 - [x] Automated CI quality gate, GitHub Releases, and Vercel deployment
 - [x] Framework-independent `TypedEventBus` and unit test coverage across core managers, AI (`Analyzers`, `Scorers`), and `EffectManager`
-- [ ] Complete remaining card illustrations
-- [ ] Finish battle log history UI (`BattleLogManager`)
+- [x] Complete remaining card illustrations
+- [x] Hybrid React 19 + Tailwind CSS v4 + shadcn/ui shell with lazy-loaded Phaser 3 battle engine
 - [x] Expand unit tests to AI `Evaluators` and `Strategies`
 - [x] Decouple `Card` runtime state (`CardModel`) from Phaser rendering (`CardView`)
+- [ ] Finish battle log history UI (`BattleLogManager`)
 
 ---
 
 ## Credits & License
 
 - **Source Code:** Licensed under the [MIT License](./LICENSE).
-- **Card Illustrations:** Generated with GitHub Copilot.
-- **UI & Engine:** Built with Phaser 3 and TypeScript.
-- **Icons:** [game-icons](https://game-icons.net/)
+- **Card Illustrations:** Generated with AI tooling.
+- **UI & Engine:** Built with React 19, Tailwind CSS v4, Phaser 3, and TypeScript.
+- **Icons:** [Lucide](https://lucide.dev/) & [game-icons](https://game-icons.net/)
