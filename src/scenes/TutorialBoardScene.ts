@@ -1,3 +1,4 @@
+import { EventBus } from "@/events/EventBus";
 import { CARD_DATABASE, type CardId } from "../constants/CardDatabase";
 import { LAYOUT_CONFIG } from "../constants/LayoutConfig";
 import { THEME_CONFIG } from "../constants/ThemeConfig";
@@ -20,6 +21,7 @@ import type { TutorialElementId, ZoneConfig } from "../types/TutorialType";
 import { ActionMenuView, type MenuOption } from "../view/ActionMenuView";
 import { DeckView } from "../view/DeckView";
 import { PlayerStatsView } from "../view/PlayerStatsView";
+import { GameEvent } from "@/events/GameEvents";
 
 export class TutorialBoardScene extends Phaser.Scene {
   private translationText!: TranslationStructure;
@@ -640,8 +642,11 @@ export class TutorialBoardScene extends Phaser.Scene {
                 .events.emit(TutorialEvent.FORCE_UI_STEP, {
                   targetTextKey: "step_11b",
                 });
+              
+              const cardData = card.getCardData()
+              EventBus.emit(GameEvent.OPEN_CARD_DETAILS, { data: cardData });
               const modal = new CardDetailsModal(this, {
-                cardData: card.getCardData(),
+                cardData,
                 owner: "PLAYER",
                 originalOwner: "PLAYER",
                 location: "FIELD",

@@ -1,16 +1,17 @@
 import { useEffect, useRef } from "react";
 import { EventBus } from "./events/EventBus";
-import { GameEvent } from "./events/GameEvents";
 import type {
   PhaserGameHandle,
   PhaserLaunchConfig,
 } from "./game/createPhaserGame";
+import { BattleOverlays } from "./components/modals/BattleOverlays";
 
 interface PhaserGameProps {
   launchConfig: PhaserLaunchConfig;
   onReturnToMenu: () => void;
 }
 
+//wrapper that sets engine (phaser) and its own lifecycle
 export function PhaserGame({ launchConfig, onReturnToMenu }: PhaserGameProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const onReturnRef = useRef(onReturnToMenu);
@@ -18,17 +19,6 @@ export function PhaserGame({ launchConfig, onReturnToMenu }: PhaserGameProps) {
   useEffect(() => {
     onReturnRef.current = onReturnToMenu;
   }, [onReturnToMenu]);
-
-  useEffect(() => {
-    const handleReturnToMenu = () => {
-      onReturnRef.current();
-    };
-
-    EventBus.on(GameEvent.RETURN_TO_MENU, handleReturnToMenu);
-    return () => {
-      EventBus.off(GameEvent.RETURN_TO_MENU, handleReturnToMenu);
-    };
-  }, []);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -55,8 +45,29 @@ export function PhaserGame({ launchConfig, onReturnToMenu }: PhaserGameProps) {
       isCancelled = true;
       gameHandle?.destroy();
       gameHandle = null;
+      EventBus.clearBattleListeners();
     };
   }, [launchConfig]);
 
-  return <div id="game-container" ref={containerRef} />;
+  return (
+    <div className="relative h-dvh w-full overflow-hidden bg-[#0c0a08]">
+      {/*ambient dungeon stone backdrop behind the 16:9 Phaser canvas*/}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 scale-110 bg-cover bg-center blur-sm brightness-[0.55] saturate-90"
+        style={{
+          backgroundImage:
+            "url('/assets/battle/background/battle_scene_1.jpeg')",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_center,transparent_50%,rgba(0,0,0,0.55)_100%)]"
+      />
+
+      <div id="game-container" ref={containerRef} />
+
+      <BattleOverlays onReturnToMenu={onReturnToMenu} />
+    </div>
+  );
 }

@@ -127,10 +127,12 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
     this.translationText = TRANSLATIONS[lang].battle_scene;
     this.npcAction = new AIManager(this, this.gameDifficulty);
 
-    this.events.once("shutdown", () => {
+    const cleanupBattleListeners = () => {
       Logger.debug("SYSTEM", "Clean battle scene");
-      EventBus.removeAllListeners();
-    });
+      EventBus.clearBattleListeners();
+    };
+    this.events.once("shutdown", cleanupBattleListeners);
+    this.events.once("destroy", cleanupBattleListeners);
 
     const bg = this.add.image(
       SCREEN.CENTER_X,
@@ -273,6 +275,9 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
     });
 
     EventBus.on(GameEvent.GAME_RESUMED, () => {
+      if (this.scene.isPaused()) {
+        this.scene.resume();
+      }
       this.pauseButton.setVisible(true);
       if (this.scale.fullscreen.available) {
         this.fullscreenButton.setVisible(true);
@@ -1016,7 +1021,6 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
     this.fullscreenButton.setVisible(false);
 
     this.scene.pause();
-    this.scene.launch("PauseScene");
 
     EventBus.emit(GameEvent.GAME_PAUSED, { message: "pause" });
   }

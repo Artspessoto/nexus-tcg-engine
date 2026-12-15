@@ -1,4 +1,4 @@
-import type { GameEventMap } from "./GameEvents";
+import { REACT_BRIDGE_EVENTS, type GameEventMap } from "./GameEvents";
 import { Logger } from "../utils/Logger";
 
 type EventListener<T> = (payload: T) => void;
@@ -84,6 +84,15 @@ export class TypedEventBus {
       this.listeners.delete(event);
     } else {
       this.listeners.clear();
+    }
+    return this;
+  }
+
+  public clearBattleListeners(): this {
+    for (const event of [...this.listeners.keys()]) {
+      if (!REACT_BRIDGE_EVENTS.has(event)) {
+        this.listeners.delete(event);
+      }
     }
     return this;
   }

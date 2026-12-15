@@ -1,3 +1,4 @@
+import type { CardData } from "@/types/CardTypes";
 import type { Card } from "../objects/Card";
 import type { CardEffect } from "../types/EffectTypes";
 import type { GamePhase, GameSide, PlacementMode } from "../types/GameTypes";
@@ -41,6 +42,7 @@ export enum GameEvent {
   NOTICE_REQUESTED = "NOTICE_REQUESTED",
   RESPONSE_WINDOW_OPENED = "RESPONSE_WINDOW_OPENED",
   RESPONSE_WINDOW_CLOSED = "RESPONSE_WINDOW_CLOSED",
+  OPEN_CARD_DETAILS = "OPEN_CARD_DETAILS",
 
   //EFFECTS
   EFFECT_ACTIVATED = "EFFECT_ACTIVATED",
@@ -54,6 +56,13 @@ export enum GameEvent {
   GAME_OVER = "GAME_OVER",
   RETURN_TO_MENU = "RETURN_TO_MENU",
 }
+
+//events listened to react
+export const REACT_BRIDGE_EVENTS: ReadonlySet<GameEvent> = new Set([
+  GameEvent.RETURN_TO_MENU,
+  GameEvent.GAME_PAUSED,
+  GameEvent.OPEN_CARD_DETAILS
+]);
 
 export type PhaseChangedPayload = {
   newPhase: GamePhase;
@@ -160,6 +169,10 @@ export type ResponseWindowClosedPayload = {
   activated: boolean;
 };
 
+export type OpenCardDetailsPayload = {
+  data: CardData;
+}
+
 export interface GameEventMap {
   [GameEvent.PHASE_CHANGED]: PhaseChangedPayload;
   [GameEvent.CARD_PLAYED]: CardPlayedPayload;
@@ -194,4 +207,5 @@ export interface GameEventMap {
   [GameEvent.RESPONSE_WINDOW_OPENED]: ResponseWindowOpenedPayload;
   [GameEvent.RESPONSE_WINDOW_CLOSED]: ResponseWindowClosedPayload;
   [GameEvent.RETURN_TO_MENU]: Record<string, never>;
+  [GameEvent.OPEN_CARD_DETAILS]: OpenCardDetailsPayload;
 }

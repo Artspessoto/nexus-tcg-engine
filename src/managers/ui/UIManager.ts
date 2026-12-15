@@ -434,8 +434,11 @@ export class UIManager implements IUIManager {
       label: buttonTexts.details,
       offsetX: -70,
       action: () => {
+        const cardData = card.getCardData();
+
+        EventBus.emit(GameEvent.OPEN_CARD_DETAILS, { data: cardData });
         new CardDetailsModal(this.context.engine, {
-          cardData: card.getCardData(),
+          cardData,
           owner: card.owner,
           originalOwner: card.originalOwner,
           location: card.location,
@@ -470,7 +473,7 @@ export class UIManager implements IUIManager {
         const mode = card.isDefMode ? "DEF" : "ATK";
         playPositionEffect(this.context.engine, card.x, card.y, mode);
       }
-      
+
       this.context.getHand(card.owner).showHand();
     });
   }

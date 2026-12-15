@@ -109,4 +109,31 @@ describe("TypedEventBus", () => {
     expect(phaseCb).not.toHaveBeenCalled();
     expect(resetCb).toHaveBeenCalledTimes(1);
   });
+
+  it("should clear battle listeners while preserving React bridge events", () => {
+    const battleCb = vi.fn();
+    const resumeCb = vi.fn();
+    const pauseBridgeCb = vi.fn();
+    const menuBridgeCb = vi.fn();
+
+    EventBus.on(GameEvent.PHASE_CHANGED, battleCb);
+    EventBus.on(GameEvent.GAME_RESUMED, resumeCb);
+    EventBus.on(GameEvent.GAME_PAUSED, pauseBridgeCb);
+    EventBus.on(GameEvent.RETURN_TO_MENU, menuBridgeCb);
+
+    EventBus.clearBattleListeners();
+
+    EventBus.emit(GameEvent.PHASE_CHANGED, {
+      newPhase: "MAIN",
+      activePlayer: "PLAYER",
+    });
+    EventBus.emit(GameEvent.GAME_RESUMED, { message: "resume" });
+    EventBus.emit(GameEvent.GAME_PAUSED, { message: "pause" });
+    EventBus.emit(GameEvent.RETURN_TO_MENU, {});
+
+    expect(battleCb).not.toHaveBeenCalled();
+    expect(resumeCb).not.toHaveBeenCalled();
+    expect(pauseBridgeCb).toHaveBeenCalledTimes(1);
+    expect(menuBridgeCb).toHaveBeenCalledTimes(1);
+  });
 });
