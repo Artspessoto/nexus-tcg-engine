@@ -54,12 +54,34 @@ const atlasCache = new Map<AtlasKey, Map<string, SpriteFrame>>();
 //deduplicate key (to prevent 20 or more fetchs with loadAtlas method -- all atlas saved from 1 promise)
 const pendingLoads = new Map<AtlasKey, Promise<Map<string, SpriteFrame>>>();
 
+function preloadImage(url: string): Promise<void> {
+  if (typeof Image === "undefined") return Promise.resolve();
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      if (typeof img.decode === "function") {
+        void img.decode().catch(() => {}).finally(resolve);
+      } else {
+        resolve();
+      }
+    };
+    img.onerror = () => resolve();
+    img.src = url;
+  });
+}
+
 //loading for the cache the atlas frame (dont need to do fetch again)
 export function getCachedAtlasFrame(
   atlas: AtlasKey,
   frame: string,
 ): SpriteFrame | undefined {
   return atlasCache.get(atlas)?.get(frame);
+}
+
+export function preloadAllAtlases(): Promise<void> {
+  const keys: AtlasKey[] = ["battle_ui", "monsters", "supports"];
+  return Promise.allSettled(keys.map((key) => loadAtlas(key))).then(() => {});
 }
 
 export async function loadAtlas(
@@ -80,12 +102,14 @@ export async function loadAtlas(
       }
       return response.json() as Promise<RawAtlasJson>;
     })
-    .then((data) => {
+    .then(async (data) => {
       const frames = new Map<string, SpriteFrame>();
+      const imageUrls = new Set<string>();
 
       for (const texture of data.textures) {
         const imageUrl =
           config.imageUrl ?? `${config.basePath}/${texture.image}`;
+        imageUrls.add(imageUrl);
 
         for (const item of texture.frames) {
           frames.set(item.filename, {
@@ -99,6 +123,9 @@ export async function loadAtlas(
           });
         }
       }
+
+      //wait for the backing webp sheet(s) to decode so sprites render atomically with card text
+      await Promise.all(Array.from(imageUrls, preloadImage));
 
       atlasCache.set(atlas, frames);
       return frames;

@@ -6,6 +6,7 @@ import { Logger } from "../../utils/Logger";
 
 export class InputManager implements IInputManager {
   private context: IBattleContext;
+  private touchFocusedCard: Card | null = null;
 
   constructor(context: IBattleContext) {
     this.context = context;
@@ -13,6 +14,7 @@ export class InputManager implements IInputManager {
 
   public setupGlobalInputs() {
     this.context.engine.input.mouse?.disableContextMenu();
+    this.context.engine.input.dragDistanceThreshold = 16;
 
     this.context.engine.input.on(
       "pointerdown",
@@ -26,6 +28,13 @@ export class InputManager implements IInputManager {
         );
 
         if (this.context.gameState.isGameOver) return;
+
+        if (
+          this.touchFocusedCard &&
+          !currentlyOver.includes(this.touchFocusedCard)
+        ) {
+          this.clearTouchFocus();
+        }
 
         if (pointer.rightButtonDown()) {
           if (this.context.effects.isSelectingResponse) {
@@ -89,6 +98,7 @@ export class InputManager implements IInputManager {
       if (this.context.currentPhase == "BATTLE") {
         this.context.combat.cancelTarget();
       }
+      this.clearTouchFocus();
       this.context.cancelPlacement();
     });
   }
@@ -97,11 +107,40 @@ export class InputManager implements IInputManager {
     card.setInteractive({ draggable: true });
     this.context.engine.input.setDraggable(card);
 
-    // hover effect (Zoom)
-    card.on("pointerover", () => this.handleCardHover(card));
-    card.on("pointerout", () => this.handleCardOut(card));
+    // hover effect (Zoom) — desktop only (pointerover/pointerout fire on tap release in touch)
+    card.on("pointerover", (pointer?: Phaser.Input.Pointer) => {
+      if (pointer?.wasTouch) return;
+      this.handleCardHover(card);
+    });
+    card.on("pointerout", (pointer?: Phaser.Input.Pointer) => {
+      if (pointer?.wasTouch) return;
+      this.handleCardOut(card);
+    });
+    card.on("pointerdown", (pointer?: Phaser.Input.Pointer) => {
+      if (!pointer?.wasTouch || this.shouldBlockHover()) return;
+
+      if (this.touchFocusedCard && this.touchFocusedCard !== card) {
+        this.clearTouchFocus();
+      }
+
+      if (this.touchFocusedCard !== card) {
+        this.touchFocusedCard = card;
+        this.handleCardHover(card);
+      }
+    });
 
     this.setupDragEvents(card);
+  }
+
+  private clearTouchFocus() {
+    if (!this.touchFocusedCard) return;
+
+    const card = this.touchFocusedCard;
+    this.touchFocusedCard = null;
+
+    if (card.active && card.location === "HAND") {
+      this.handleCardOut(card);
+    }
   }
 
   //card on focus (hand)
@@ -150,10 +189,18 @@ export class InputManager implements IInputManager {
         return;
       }
 
+      if (this.touchFocusedCard === card) {
+        this.touchFocusedCard = null;
+      } else {
+        this.clearTouchFocus();
+      }
+
       this.context.gameState.setDragging(true);
       this.context.field.highlightValidSlots?.(card);
       this.context.tweens.killTweensOf(card);
       this.context.tweens.killTweensOf(card.visualElements);
+      card.visualElements.setY(0);
+      card.visualElements.setScale(1);
 
       this.context.tweens.add({
         targets: card,
@@ -175,18 +222,20 @@ export class InputManager implements IInputManager {
       },
     );
 
-    card.on("dragend", (_pointer: Phaser.Input.Pointer, dropped: boolean) => {
-      this.context.gameState.setDragging(false);
-      this.context.field.clearSlotHighlights?.();
-      const activeSide = this.context.gameState.activePlayer;
-      if (!dropped) this.context.getHand(activeSide).reorganizeHand();
-      this.context.tweens.add({
-        targets: card,
-        scale: COMPONENTS.CARD.SCALES.DEFAULT_HAND,
-        duration: ANIMATIONS.DURATIONS.FAST,
-        ease: ANIMATIONS.EASING.SPRING,
-      });
-    });
+    card.on(
+      "dragend",
+      (
+        _pointer: Phaser.Input.Pointer,
+        _dragX: number,
+        _dragY: number,
+        dropped: boolean,
+      ) => {
+        this.context.gameState.setDragging(false);
+        this.context.field.clearSlotHighlights?.();
+        const activeSide = this.context.gameState.activePlayer;
+        if (!dropped) this.context.getHand(activeSide).reorganizeHand();
+      },
+    );
 
     card.on(
       "drop",

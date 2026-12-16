@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToonPanel } from "@/components/ToonPanel";
 import { useLanguage } from "@/hooks/useLanguage";
+import { preloadAllAtlases } from "@/lib/atlasLoader";
 import React, { useEffect, useState } from "react";
 
 interface PlayerNameProps {
@@ -38,6 +39,11 @@ export function PlayerName({ onBack, onConfirm }: PlayerNameProps) {
 
     onConfirm(trimmed);
   };
+
+  //preload card atlases while the player types their name so DeckPreview opens instantly
+  useEffect(() => {
+    void preloadAllAtlases();
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

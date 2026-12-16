@@ -8,10 +8,16 @@ describe("InputManager", () => {
   let context: IBattleContext;
   let manager: InputManager;
 
-  const createMockPointer = (isRightClick = false, x = 0, y = 0) =>
+  const createMockPointer = (
+    isRightClick = false,
+    x = 0,
+    y = 0,
+    wasTouch = false,
+  ) =>
     ({
       x,
       y,
+      wasTouch,
       rightButtonDown: vi.fn().mockReturnValue(isRightClick),
     }) as unknown as Phaser.Input.Pointer;
 
@@ -337,7 +343,7 @@ describe("InputManager", () => {
 
       manager.setupDragEvents(card);
 
-      events["dragend"](createMockPointer(), false);
+      events["dragend"](createMockPointer(), 265, 182, false);
 
       expect(context.gameState.setDragging).toHaveBeenCalledWith(false);
     });
@@ -384,9 +390,30 @@ describe("InputManager", () => {
 
       manager.setupDragEvents(card);
 
-      events["dragend"](createMockPointer(), false);
+      events["dragend"](createMockPointer(), 265, 182, false);
 
       expect(context.getHand("PLAYER").reorganizeHand).toHaveBeenCalled();
+    });
+
+    it("should NOT reorganize hand on dragend if dropped on a zone", () => {
+      const card = createMockCard();
+
+      const events: Record<string, Function> = {};
+
+      card.on = vi.fn().mockImplementation(function (
+        this: unknown,
+        event: string,
+        cb: Function,
+      ) {
+        events[event] = cb;
+        return this;
+      });
+
+      manager.setupDragEvents(card);
+
+      events["dragend"](createMockPointer(), 265, 182, true);
+
+      expect(context.getHand("PLAYER").reorganizeHand).not.toHaveBeenCalled();
     });
 
     it("should handle drop event", () => {
@@ -535,6 +562,124 @@ describe("InputManager", () => {
         | undefined;
       spaceCb?.();
       expect(context.handlePlayerCard).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("touch focus behavior", () => {
+    const bindCardEvents = (card: ReturnType<typeof createMockCard>) => {
+      const events: Record<string, Function> = {};
+      card.on = vi.fn().mockImplementation(function (
+        this: unknown,
+        event: string,
+        cb: Function,
+      ) {
+        events[event] = cb;
+        return this;
+      });
+      manager.setupCardInteractions(card);
+      return events;
+    };
+
+    it("should ignore pointerover and pointerout when input is touch", () => {
+      const card = createMockCard();
+      const events = bindCardEvents(card);
+      const touchPointer = createMockPointer(false, 0, 0, true);
+
+      events["pointerover"](touchPointer);
+      events["pointerout"](touchPointer);
+
+      expect(context.tweens.add).not.toHaveBeenCalled();
+    });
+
+    it("should focus card on touch pointerdown and stay focused on pointerout", () => {
+      const card = createMockCard();
+      const events = bindCardEvents(card);
+      const touchPointer = createMockPointer(false, 0, 0, true);
+
+      events["pointerdown"](touchPointer);
+      expect(context.tweens.add).toHaveBeenCalledTimes(1);
+      expect(card.setDepth).toHaveBeenCalledWith(200);
+
+      // Releasing finger emits pointerout in Phaser — card should remain focused
+      events["pointerout"](touchPointer);
+      expect(context.tweens.add).toHaveBeenCalledTimes(1);
+    });
+
+    it("should unfocus previous card when tapping another card", () => {
+      const cardA = createMockCard();
+      const cardB = createMockCard();
+      const eventsA = bindCardEvents(cardA);
+      const eventsB = bindCardEvents(cardB);
+      const touchPointer = createMockPointer(false, 0, 0, true);
+
+      eventsA["pointerdown"](touchPointer);
+      eventsB["pointerdown"](touchPointer);
+
+      // 1) hover cardA, 2) out cardA, 3) hover cardB
+      expect(context.tweens.add).toHaveBeenCalledTimes(3);
+      expect(context.getHand("PLAYER").reorganizeHand).toHaveBeenCalledTimes(1);
+    });
+
+    it("should unfocus touched card when tapping outside it", () => {
+      manager.setupGlobalInputs();
+      const card = createMockCard();
+      const events = bindCardEvents(card);
+      const touchPointer = createMockPointer(false, 0, 0, true);
+
+      events["pointerdown"](touchPointer);
+
+      const input = context.engine.input!;
+      const globalPointerDown = (
+        input.on as unknown as ReturnType<typeof vi.fn>
+      ).mock.calls[0][1] as (
+        p: Phaser.Input.Pointer,
+        over: Phaser.GameObjects.GameObject[],
+      ) => void;
+
+      // Tapping on the same focused card keeps focus
+      globalPointerDown(touchPointer, [card]);
+      expect(context.tweens.add).toHaveBeenCalledTimes(1);
+
+      // Tapping elsewhere clears touch focus
+      globalPointerDown(touchPointer, []);
+      expect(context.tweens.add).toHaveBeenCalledTimes(2);
+    });
+
+    it("should clear touch focus reference when starting a drag on the focused card", () => {
+      manager.setupGlobalInputs();
+      const card = createMockCard();
+      const events = bindCardEvents(card);
+      const touchPointer = createMockPointer(false, 0, 0, true);
+
+      events["pointerdown"](touchPointer);
+      events["dragstart"](touchPointer);
+
+      const input = context.engine.input!;
+      const globalPointerDown = (
+        input.on as unknown as ReturnType<typeof vi.fn>
+      ).mock.calls[0][1] as (
+        p: Phaser.Input.Pointer,
+        over: Phaser.GameObjects.GameObject[],
+      ) => void;
+
+      const tweenCallsBefore = (
+        context.tweens.add as unknown as ReturnType<typeof vi.fn>
+      ).mock.calls.length;
+      globalPointerDown(touchPointer, []);
+
+      // Should not fire handleCardOut after dragstart already took over
+      expect(context.tweens.add).toHaveBeenCalledTimes(tweenCallsBefore);
+    });
+
+    it("should block touch focus when hover is blocked (e.g. gameOver)", () => {
+      context.gameState.setGameOver(true);
+      const card = createMockCard();
+      const events = bindCardEvents(card);
+      const touchPointer = createMockPointer(false, 0, 0, true);
+
+      events["pointerdown"](touchPointer);
+
+      expect(context.tweens.add).not.toHaveBeenCalled();
     });
   });
 });

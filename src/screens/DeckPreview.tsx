@@ -163,8 +163,8 @@ export function DeckPreview({
     >
       <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/70 via-black/65 to-black/85" />
 
-      <main className="relative z-10 flex h-full w-full flex-col items-center gap-2.5 px-3 py-2.5 tall:gap-4 tall:px-6 tall:py-5">
-        <header className="flex w-full max-w-6xl shrink-0 flex-col gap-2 tall:gap-3">
+      <main className="relative z-10 flex h-full w-full flex-col items-center gap-1.5 px-3 py-1.5 tall:gap-4 tall:px-6 tall:py-5">
+        <header className="flex w-full max-w-6xl shrink-0 flex-col gap-1.5 tall:gap-3">
           {/*deck count/title and player/filter*/}
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
             <div className="flex items-center justify-start">
@@ -249,7 +249,7 @@ export function DeckPreview({
                   aria-pressed={isActive}
                   onClick={() => setTypeFilter(chip.id)}
                   className={cn(
-                    "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border-2 px-3 text-[11px] font-extrabold tracking-wide uppercase transition tall:h-8 tall:px-3.5 tall:text-xs",
+                    "inline-flex h-6 cursor-pointer items-center gap-1 rounded-full border-2 px-2.5 text-[10px] font-extrabold tracking-wide uppercase transition tall:h-8 tall:gap-1.5 tall:px-3.5 tall:text-xs",
                     isActive
                       ? TYPE_CHIP_STYLES[chip.id].active
                       : TYPE_CHIP_STYLES[chip.id].inactive,
@@ -273,14 +273,14 @@ export function DeckPreview({
             type="button"
             variant="secondary"
             onClick={onBack}
-            className="font-heading h-10 w-44 cursor-pointer rounded-xl border-2 border-toon-metal bg-[#151210]/92 text-lg font-normal tracking-wider text-foreground shadow-[0_5px_0_#090705,0_8px_18px_rgba(0,0,0,0.55)] transition hover:border-toon-gold hover:bg-[#241f1b] hover:text-white active:translate-y-0.5 tall:h-13 tall:w-56 tall:text-xl"
+            className="font-heading h-9 w-40 cursor-pointer rounded-xl border-2 border-toon-metal bg-[#151210]/92 text-base font-normal tracking-wider text-foreground shadow-[0_5px_0_#090705,0_8px_18px_rgba(0,0,0,0.55)] transition hover:border-toon-gold hover:bg-[#241f1b] hover:text-white active:translate-y-0.5 tall:h-13 tall:w-56 tall:text-xl"
           >
             {t.name_scene.back}
           </Button>
           <Button
             type="button"
             onClick={() => onStartDuel([...PLAYER_INITIAL_DECK])}
-            className="font-heading h-10 w-48 cursor-pointer rounded-xl border-2 border-[#0c0907] bg-toon-gold text-lg font-normal tracking-wider text-[#14110f] shadow-[0_5px_0_#996600,0_10px_22px_rgba(0,0,0,0.6)] transition hover:bg-[#ffd633] active:translate-y-0.5 tall:h-13 tall:w-60 tall:text-2xl"
+            className="font-heading h-9 w-44 cursor-pointer rounded-xl border-2 border-[#0c0907] bg-toon-gold text-base font-normal tracking-wider text-[#14110f] shadow-[0_5px_0_#996600,0_10px_22px_rgba(0,0,0,0.6)] transition hover:bg-[#ffd633] active:translate-y-0.5 tall:h-13 tall:w-60 tall:text-2xl"
           >
             {t.deck_preview.start_duel}
           </Button>
