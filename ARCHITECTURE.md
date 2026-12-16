@@ -4,109 +4,47 @@
 
 This project goes beyond being a tactical card game. Its primary goal is to implement a **layered, modular architecture** focused on maintainability, testability, and clear separation of responsibilities across state management, combat orchestration, presentation, and AI decision-making.
 
-## System Architecture Map
+## System Architecture Overview
 
 ```mermaid
-graph TD
-    subgraph ReactUI["UI Shell & Overlays (React 19 + Tailwind CSS v4 + Radix/shadcn)"]
+flowchart TD
+    subgraph ReactUI["UI Shell & Overlays (React 19 + Tailwind CSS v4 + Radix)"]
         APP["App (Screen State Machine)"]
         SCR["Screens (MainMenu, PlayerName, DeckPreview)"]
         PG["PhaserGame (Lazy Engine Wrapper)"]
-        BO["BattleOverlays (PauseModal, CardDetailsModal, GraveyardModal)"]
-        LC["LanguageContext / useLanguage"]
-        AT["atlasLoader + AtlasSprite + ToonCard"]
+        BO["BattleOverlays (Pause, CardDetails, Graveyard)"]
         APP --> SCR
         APP --> PG
         PG --> BO
-        SCR -.-> AT
-        BO -.-> AT
     end
 
-    subgraph Engine["Game Engine & Scenes (Lazy-Loaded Phaser 3)"]
-        BOOT[BootScene]
-        VS[VersusScene]
-        TS["TutorialBoardScene & TutorialUIScene"]
-        BS[BattleScene]
-        PG -->|Dynamic import| BOOT
-        BOOT --> VS
-        VS --> BS
-        BOOT --> TS
-    end
-
-    subgraph Core["Battle Context (IBattleContext — State & Managers)"]
-        BS -->|Owns| GS[GameState]
-        BS -->|Owns| PM[PhaseManager]
-        BS -->|Owns| DM[DeckManager]
-        BS -->|Owns| HM[HandManager]
-        BS -->|Owns| FM[FieldManager]
-        BS -->|Owns| IM[InputManager]
-        BS -->|Owns| CM[CombatManager]
-        BS -->|Owns| EM[EffectManager]
-        BS -->|Owns| UI[UIManager]
-        BS -->|Owns| BL[BattleLogManager]
-        BS -->|Owns| AM[AIManager]
-    end
-
-    subgraph AI_Architecture["Brain (Modular AI)"]
-        AM --> STR["BaseStrategy (Easy / Medium)"]
-        STR -->|Builds| SNAP[FieldSnapshot]
-        STR --> EVAL["BaseEvaluator (Easy / Medium)"]
-
-        subgraph Scorers["Domain Scorers (Math)"]
-            EVAL --> ACT[ActionScorer]
-            EVAL --> RES[ResourceScorer]
-            EVAL --> COM[CombatScorer]
-        end
-    end
-
-    subgraph Utils["Static Analyzers"]
-        AN["FieldAnalyzer & EffectAnalyzer"]
-    end
-
-    subgraph Global["Cross-Cutting (Pure TypeScript)"]
+    subgraph Shared["Shared Infrastructure (Pure TypeScript & Assets)"]
+        I18N["LanguageManager & LanguageContext"]
+        ATLAS["WebP Texture Atlases (atlasLoader / Phaser Loader)"]
         EB{"TypedEventBus"}
-        LM[LanguageManager]
     end
 
-    %% Input and AI orchestration
-    Player((Player)) -->|Interacts| APP
-    Player -->|Plays board| IM
-    IM -->|Delegates| BS
-    BS -->|Triggers turn| AM
-    CM -->|Requests combat response| AM
+    subgraph Engine["Game Engine (Lazy-Loaded Phaser 3 + HiDPI)"]
+        SCENES["Scenes (Boot, Versus, Battle, Tutorial)"]
+        DOMAIN["Core Domain (GameState & CardModel)"]
+        MGRS["Managers (Phase, Combat, Effect, Deck, Hand, Field, Input, UI, Log)"]
+        AI["AIManager"]
+        SCENES --> DOMAIN
+        SCENES --> MGRS
+        SCENES --> AI
+    end
 
-    %% i18n bridge
-    LC <-->|Syncs| LM
+    APP <-->|Locale sync| I18N
+    SCR -.->|CSS sprites| ATLAS
+    BO -.->|CSS sprites| ATLAS
+    BO <-->|Modal bridge| EB
+    PG <-->|RETURN_TO_MENU| EB
+    PG -->|Dynamic import| SCENES
 
-    %% Analyzers used exclusively by AI layers
-    STR -.-> AN
-    EVAL -.-> AN
-    ACT -.-> AN
-    RES -.-> AN
-    COM -.-> AN
-
-    %% EventBus emissions
-    BS -.->|Emits| EB
-    TS -.->|Emits| EB
-    HM -.->|Emits| EB
-    FM -.->|Emits| EB
-    CM -.->|Emits| EB
-    EM -.->|Emits| EB
-    UI -.->|Emits| EB
-    BO -.->|GAME_RESUMED| EB
-
-    %% EventBus subscriptions
-    EB -.->|REACT_BRIDGE_EVENTS| PG
-    EB -.->|REACT_BRIDGE_EVENTS| BO
-    EB -.->|Notifies| BS
-    EB -.->|Notifies| UI
-    EB -.->|Notifies| PM
-    EB -.->|Notifies| DM
-    EB -.->|Notifies| HM
-    EB -.->|Notifies| FM
-    EB -.->|Notifies| CM
-    EB -.->|Notifies| EM
-    EB -.->|Notifies| BL
+    I18N <-->|Locale sync| SCENES
+    ATLAS -.->|WebGL textures| SCENES
+    EB <-->|Scene events| SCENES
+    EB <-->|Pub / Sub| MGRS
 ```
 
 ---
@@ -141,7 +79,7 @@ Managers act as the application/service layer (`src/managers/`), implementing in
 
 ### Phaser Scenes & Presentation Components (`Scenes`, `Objects`, `View`)
 
-- **Scenes (`src/scenes/`):** Manage the Phaser 3 lifecycle (`preload`, `create`, scene transitions), camera/overlay layers, and scene-level coordination across the 5 game scenes (`BootScene`, `VersusScene`, `BattleScene`, `TutorialBoardScene`, `TutorialUIScene`).
+- **Scenes & HiDPI Rendering (`src/scenes/`, `src/game/hiDpiCamera.ts`):** Manage the Phaser 3 lifecycle (`preload`, `create`, scene transitions) across the 5 game scenes (`BootScene`, `VersusScene`, `BattleScene`, `TutorialBoardScene`, `TutorialUIScene`). The WebGL backing buffer scales by `devicePixelRatio` (up to `2x`) while `applyHiDPICamera()` zooms and centers the camera on the logical `1280x720` world so sprites, card art, and HUD stay sharp on Retina displays without changing world coordinates.
 - **Battle UI Objects (`src/objects/`, `src/view/`):** Components like `ToonButton`, `DecisionModal`, `CoinFlipModal`, `FullscreenButton`, `ActionMenuView`, `DeckView`, and `PlayerStatsView` handle in-canvas battle HUD rendering and animations without owning game rules.
 - **Card View Wrapper (`Card`):** `Card` (`src/objects/Card.ts`) acts as the Phaser 3 presentation container (`CardView`), composing `ICardModel` (`this.model`) for runtime state while owning sprites, stat badges, highlights, and animations.
 
@@ -163,6 +101,18 @@ Managers act as the application/service layer (`src/managers/`), implementing in
 The project's AI architecture was designed to simulate an opponent with tactical knowledge adapted to the level chosen in the main menu. When in doubt, two thoughts occurred to me: how to assign values to each move and how to measure it by its own defined level? To solve the challenge of how to "measure the best move" a Value Heuristic system and the Strategy Pattern were implemented.
 
 In practice, `AIManager` (`src/managers/ai/`) is triggered directly by `BattleScene` on opponent turns (`executeTurn`) and by `CombatManager` during trap/effect response windows (`getCombatResponse`), delegating decisions through a 4-layer pipeline:
+
+```mermaid
+flowchart LR
+    TRIG["BattleScene / CombatManager"] -->|executeTurn / getCombatResponse| AM["AIManager"]
+    AM --> STR["Strategy (Easy / Medium)"]
+    STR -->|Builds| SNAP["FieldSnapshot"]
+    STR -->|Scores moves| EVAL["Evaluator (Easy / Medium)"]
+    EVAL --> SCORERS["Scorers (Action, Combat, Resource)"]
+    AN["Analyzers (Field & Effect)"] -.->|Tactical metrics| STR
+    AN -.->|Board evaluation| EVAL
+    AN -.->|Effect weights| SCORERS
+```
 
 ### Decision Pipeline
 

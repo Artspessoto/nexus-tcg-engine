@@ -115,6 +115,7 @@ npm run dev
 | `npm run test:ci` | Run full unit test suite once |
 | `npm run test:cov` | Run unit tests with v8 coverage report |
 | `npm run type-check` | Validate TypeScript types without emitting files |
+| `npm run check` | Run lint, type-check, and unit tests in a single command |
 | `npm run lint` / `lint:fix` | Check or auto-fix ESLint issues |
 | `npm run format` | Format source files with Prettier |
 
