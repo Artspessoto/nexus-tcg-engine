@@ -16,9 +16,9 @@
 
 | Main Menu | Deck Preparation |
 | :---: | :---: |
-| ![Toon Castle Main Menu](https://github.com/user-attachments/assets/5abb9682-e7b0-4be7-82be-5d3a8f0474f1) | ![Deck Preparation and Card Details](https://github.com/user-attachments/assets/0ed9349f-aba7-48d8-8031-d57f936990df) |
+| ![Toon Castle Main Menu](https://github.com/user-attachments/assets/14cfd21a-3fc7-4054-ba55-62261532fb9c) | ![Deck Preparation and Card Details](https://github.com/user-attachments/assets/aa18e081-bc34-4e6a-a5bb-cc656f449953) |
 | **Versus Intro** | **Battle Arena** |
-| ![Versus Intro Screen](https://github.com/user-attachments/assets/fd270ce9-2350-49ce-b94b-7119eb00eafe) | ![Toon Castle Battle Arena](https://github.com/user-attachments/assets/f905b697-5ec2-471f-a5eb-0f769bd04cff) |
+| ![Versus Intro Screen](https://github.com/user-attachments/assets/d56b27fa-9ac2-48a8-a1a9-b4785ff56f14) | ![Toon Castle Battle Arena](https://github.com/user-attachments/assets/cde9869e-b0b8-432d-b759-e49efdd9d065) |
 
 ## Engineering Highlights
 
