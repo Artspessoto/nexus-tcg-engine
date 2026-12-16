@@ -4,7 +4,7 @@
 
 > **Play Live Demo:** [https://nexus-tcg-core.vercel.app/](https://nexus-tcg-core.vercel.app/)
 >
-> *Status: Active development (`v0.7.x`) — hybrid React + Phaser architecture, core battle engine, interactive tutorial, and heuristic AI are live and playable.*
+> *Status: Active development (`v0.8.x`) — hybrid React + Phaser architecture, core battle engine, interactive tutorial, and heuristic AI are live and playable.*
 
 ---
 
