@@ -22,7 +22,7 @@ export class InputManager implements IInputManager {
       ) => {
         Logger.debug(
           "SYSTEM",
-          `X: ${Math.round(pointer.x)}, Y: ${Math.round(pointer.y)}`,
+          `X: ${Math.round(pointer.worldX)}, Y: ${Math.round(pointer.worldY)}`,
         );
 
         if (this.context.gameState.isGameOver) return;

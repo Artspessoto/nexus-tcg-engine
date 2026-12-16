@@ -1,4 +1,5 @@
 import { EventBus } from "@/events/EventBus";
+import { applyHiDPICamera } from "../game/hiDpiCamera";
 import { CARD_DATABASE, type CardId } from "../constants/CardDatabase";
 import { LAYOUT_CONFIG } from "../constants/LayoutConfig";
 import { THEME_CONFIG } from "../constants/ThemeConfig";
@@ -55,6 +56,8 @@ export class TutorialBoardScene extends Phaser.Scene {
   }
 
   create() {
+    applyHiDPICamera(this);
+
     const { SCREEN, GAME_STATE } = LAYOUT_CONFIG;
     const { DEPTHS, COLORS } = THEME_CONFIG;
 

@@ -1,4 +1,5 @@
 import { LAYOUT_CONFIG } from "../constants/LayoutConfig";
+import { applyHiDPICamera } from "../game/hiDpiCamera";
 import { THEME_CONFIG } from "../constants/ThemeConfig";
 import { TRANSLATIONS } from "../constants/Translations";
 import { TUTORIAL_STEPS } from "../constants/TutorialScript";
@@ -114,6 +115,8 @@ export class TutorialUIScene extends Phaser.Scene {
   }
 
   create() {
+    applyHiDPICamera(this);
+
     const lang = LanguageManager.getInstance().currentLang;
     this.translationText = TRANSLATIONS[lang].tutorial;
 

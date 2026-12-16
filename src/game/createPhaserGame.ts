@@ -89,10 +89,15 @@ export async function createPhaserGame(
 ): Promise<PhaserGameHandle> {
   await waitForFonts();
 
+  const renderScale = Math.min(
+    Math.max(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, 1),
+    2,
+  );
+
   const config: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,
-    width: LAYOUT_CONFIG.SCREEN.WIDTH,
-    height: LAYOUT_CONFIG.SCREEN.HEIGHT,
+    width: Math.round(LAYOUT_CONFIG.SCREEN.WIDTH * renderScale),
+    height: Math.round(LAYOUT_CONFIG.SCREEN.HEIGHT * renderScale),
     parent,
     backgroundColor: "#0c0a08",
     scale: {
@@ -115,6 +120,7 @@ export async function createPhaserGame(
     },
     callbacks: {
       preBoot: (bootedGame) => {
+        bootedGame.registry.set("renderScale", renderScale);
         bootedGame.registry.set("launchConfig", launchConfig);
         if (bootCallbacks) {
           bootedGame.registry.set("bootCallbacks", bootCallbacks);

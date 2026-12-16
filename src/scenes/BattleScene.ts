@@ -1,4 +1,5 @@
 import { TRANSLATIONS } from "../constants/Translations";
+import { applyHiDPICamera } from "../game/hiDpiCamera";
 import { GameState } from "../domain/GameState";
 import { Card } from "../objects/Card";
 import { CoinFlipModal } from "../objects/CoinFlipModal";
@@ -119,6 +120,8 @@ export class BattleScene extends Phaser.Scene implements IBattleContext {
   }
 
   create() {
+    applyHiDPICamera(this);
+
     const { SCREEN, BATTLE } = LAYOUT_CONFIG;
     const { DEPTHS, COMPONENTS, COLORS } = THEME_CONFIG;
 

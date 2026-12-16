@@ -1,6 +1,7 @@
 import type { CardId } from "../constants/CardDatabase";
 import { LAYOUT_CONFIG } from "../constants/LayoutConfig";
 import { THEME_CONFIG } from "../constants/ThemeConfig";
+import { applyHiDPICamera, getRenderScale } from "../game/hiDpiCamera";
 
 export interface VersusConfig {
   playerName: string;
@@ -24,6 +25,8 @@ export class VersusScene extends Phaser.Scene {
   }
 
   create() {
+    applyHiDPICamera(this);
+
     const { SCREEN } = LAYOUT_CONFIG;
     const { FONTS, COLORS, ANIMATIONS } = THEME_CONFIG;
 
@@ -272,7 +275,8 @@ export class VersusScene extends Phaser.Scene {
     const { ACCELERATE } = THEME_CONFIG.ANIMATIONS.EASING;
 
     this.time.delayedCall(500, () => {
-      this.cameras.main.zoomTo(3, 600, ACCELERATE);
+      const renderScale = getRenderScale(this);
+      this.cameras.main.zoomTo(3 * renderScale, 600, ACCELERATE);
       this.cameras.main.fadeOut(800, 255, 255, 255); //brighten the screen with white
       this.cameras.main.once("camerafadeoutcomplete", () => {
         this.scene.start("BattleScene", {
